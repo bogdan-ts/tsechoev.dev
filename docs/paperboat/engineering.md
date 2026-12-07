@@ -90,3 +90,9 @@ upward normals on both sides. Physics and obstacle placement are unchanged.
 The full four-case desktop/mobile WebGL gate passed after the faceted rock pass.
 The subsequent tree-variety-only update is checked with fresh rendered desktop
 and mobile captures; stream physics, camera, shaders and controls are unchanged.
+
+CI initially passed 66 browser cases but the desktop route-teardown assertion
+exceeded its default five-second allowance. The trace showed Simple loading
+afterward; no route or shader error was reported. This assertion now allows
+30 seconds for software-WebGL queue flushing, still requires the actual Simple
+URL/heading and removal of the game canvas, and does not retry the click.
