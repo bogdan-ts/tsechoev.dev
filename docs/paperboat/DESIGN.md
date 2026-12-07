@@ -14,8 +14,9 @@ the reference game's production quality is not claimed.
 - Four irregular, faceted gray boulder shapes vary in height and silhouette.
   Sparse pale veins follow water-rock surfaces. Rock geometry fits the existing
   collision radius; scenery stones occur only in water and at the shoreline.
-- Trees have bent, forked trunks and three unequal cloud-like crown volumes,
-  following the user's illustrated tree reference, with no small leaf plates.
+- Four simple tree silhouettes use broad, twisted, irregular or tall crowns
+  with three to five unequal volumes and matching forked/bent trunks. Seeded
+  rotation, scale and greens vary them further, without small leaf plates.
   Low bushes, dimensional grass tufts and five-petal flowers fill the banks.
 - Foliage and stones use softly reflective PBR materials and a prefiltered
   studio environment. Paper stays mostly matte, with crisp hull pockets and

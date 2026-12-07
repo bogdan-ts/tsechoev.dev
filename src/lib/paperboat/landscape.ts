@@ -7,6 +7,7 @@ import {
   createCrownGeometry,
   createTrunkGeometry,
   STONE_VARIANTS,
+  TREE_CROWNS,
 } from "./shapes";
 
 export const CHUNK_LENGTH = 26;
@@ -122,7 +123,7 @@ export class Landscape {
     createStoneVeins(geometry, i),
   );
   private readonly crownGeometry = createCrownGeometry();
-  private readonly trunkGeometry = createTrunkGeometry();
+  private readonly trunkGeometries = TREE_CROWNS.map((_, i) => createTrunkGeometry(i));
   private readonly grassGeometry = grassGeometry();
   private readonly foamGeometry = new THREE.SphereGeometry(0.11, 6, 4);
   private readonly petalGeometry = new THREE.SphereGeometry(0.09, 6, 4);
@@ -232,8 +233,9 @@ export class Landscape {
     };
     const rocks = this.rockGeometries.map((geometry) => make(geometry, this.stone, 8));
     const grass = make(this.grassGeometry, this.grass, 720);
-    const crowns = make(this.crownGeometry, this.crown, 46);
-    const trunks = make(this.trunkGeometry, this.trunk, 6);
+    const crowns = make(this.crownGeometry, this.crown, 58);
+    const trunks = this.trunkGeometries.map((geometry) => make(geometry, this.trunk, 6));
+    const trunkCounts = trunks.map(() => 0);
     const petals = make(this.petalGeometry, this.petals, 120);
     const centers = make(this.flowerGeometry, this.flowerCenter, 24);
     const matrix = new THREE.Object3D(),
@@ -313,32 +315,33 @@ export class Landscape {
       const r = (salt: number) => random(river.seed, index * 43 + tree, salt);
       const s = s0 + r(91) * CHUNK_LENGTH,
         side = tree % 2 ? 1 : -1;
+      const variant =
+        (tree + Math.floor(random(river.seed, index, 97) * TREE_CROWNS.length)) %
+        TREE_CROWNS.length;
       const root = at(s, side, 3.3 + r(92) * 5.5),
-        height = 1.12 + r(93) * 0.48;
+        height = (variant === 3 ? 1.55 : variant === 1 ? 1.15 : 1.3) + r(93) * 0.25,
+        angle = r(94) * Math.PI * 2;
       const wood = root.clone();
       wood.y += height / 2;
-      set(trunks, tree, wood, 1.1, height, 1.1, r(94) * 0.4 - 0.2);
+      set(trunks[variant], trunkCounts[variant]++, wood, 1.1, height, 1.1, angle);
       const center = root.clone();
       center.y += height + 0.3;
-      const size = 0.95 + r(95) * 0.26;
-      const shapes = [
-        { x: -0.18, y: 0.58, z: 0.24, sx: 0.78, sy: 0.91, sz: 0.8, tint: "#719b21" },
-        { x: -0.56, y: -0.02, z: -0.14, sx: 0.8, sy: 0.68, sz: 0.78, tint: "#648f21" },
-        { x: 0.46, y: 0.02, z: -0.08, sx: 0.96, sy: 0.75, sz: 0.9, tint: "#8bae26" },
-      ];
-      for (const shape of shapes) {
-        const position = center
-          .clone()
-          .add(new THREE.Vector3(shape.x, shape.y, shape.z).multiplyScalar(size));
+      const size = 0.9 + r(95) * 0.25;
+      const palette = ["#719b21", "#648f21", "#8bae26", "#5c9138"];
+      for (let lobe = 0; lobe < TREE_CROWNS[variant].length; lobe++) {
+        const [x, y, z, sx, sy, sz] = TREE_CROWNS[variant][lobe];
+        const offset = new THREE.Vector3(x, y, z)
+          .multiplyScalar(size)
+          .applyAxisAngle(new THREE.Vector3(0, 1, 0), angle);
         set(
           crowns,
           crownIndex++,
-          position,
-          shape.sx * size,
-          shape.sy * size,
-          shape.sz * size,
-          r(96) * 0.25,
-          shape.tint,
+          center.clone().add(offset),
+          sx * size,
+          sy * size,
+          sz * size,
+          angle,
+          palette[(variant + lobe) % palette.length],
         );
       }
     }
@@ -352,9 +355,13 @@ export class Landscape {
       center.y += size * 0.24;
       set(crowns, crownIndex++, center, size * 0.7, size * 0.7, size * 0.7, r(105) * 3, "#86aa2a");
     }
+    crowns.count = crownIndex;
+    trunks.forEach((mesh, i) => {
+      mesh.count = trunkCounts[i];
+      mesh.castShadow = true;
+    });
     crowns.castShadow = true;
     crowns.receiveShadow = false;
-    trunks.castShadow = true;
     rocks.forEach((mesh) => {
       mesh.castShadow = true;
     });
@@ -438,7 +445,7 @@ export class Landscape {
         (geometry): geometry is THREE.BufferGeometry => geometry !== null,
       ),
       this.crownGeometry,
-      this.trunkGeometry,
+      ...this.trunkGeometries,
       this.grassGeometry,
       this.foamGeometry,
       this.petalGeometry,

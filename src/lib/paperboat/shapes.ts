@@ -107,20 +107,73 @@ export function createCrownGeometry() {
   return geometry;
 }
 
-export function createTrunkGeometry() {
-  const trunk = new THREE.CylinderGeometry(0.1, 0.25, 1, 9, 4),
+// Each tuple is a crown's center and scale in the tree's local space.
+export const TREE_CROWNS: ReadonlyArray<
+  ReadonlyArray<readonly [number, number, number, number, number, number]>
+> = [
+  [
+    [-0.18, 0.58, 0.24, 0.78, 0.91, 0.8],
+    [-0.56, -0.02, -0.14, 0.8, 0.68, 0.78],
+    [0.46, 0.02, -0.08, 0.96, 0.75, 0.9],
+  ],
+  [
+    [0, 0.85, 0.12, 0.86, 0.88, 0.82],
+    [-0.65, 0.32, 0.12, 0.88, 0.78, 0.78],
+    [0.65, 0.36, 0.08, 0.84, 0.74, 0.8],
+    [-0.23, -0.05, -0.5, 0.9, 0.76, 0.78],
+    [0.32, 0.06, 0.58, 0.88, 0.7, 0.75],
+  ],
+  [
+    [-0.22, 0.95, 0.12, 0.73, 0.77, 0.7],
+    [-0.88, 0.12, -0.05, 0.8, 0.65, 0.72],
+    [0.78, 0.4, 0.08, 0.76, 0.69, 0.76],
+    [0.38, -0.34, -0.18, 0.48, 0.46, 0.5],
+  ],
+  [
+    [0.05, 1.05, 0.15, 0.64, 0.9, 0.68],
+    [-0.57, 0.48, -0.1, 0.68, 0.8, 0.67],
+    [0.52, 0.63, -0.16, 0.66, 0.76, 0.65],
+    [0.06, 0.07, 0.23, 0.72, 0.72, 0.7],
+  ],
+];
+
+export function createTrunkGeometry(variant = 0) {
+  const bend = [0.07, -0.16, 0.26, -0.22][variant],
+    thickness = [0.25, 0.29, 0.22, 0.18][variant];
+  const trunk = new THREE.CylinderGeometry(thickness * 0.4, thickness, 1, 9, 6),
     points = trunk.getAttribute("position");
   for (let i = 0; i < points.count; i++) {
-    const y = points.getY(i),
-      t = y + 0.5;
-    points.setX(i, points.getX(i) + Math.sin(t * 2.6) * 0.075 - t * 0.06);
+    const t = points.getY(i) + 0.5;
+    points.setX(i, points.getX(i) + Math.sin(t * 3.8) * bend);
   }
   trunk.computeVertexNormals();
   const parts: THREE.BufferGeometry[] = [trunk];
-  for (const side of [-1, 1]) {
-    const branch = new THREE.CylinderGeometry(0.04, 0.1, 0.58, 7);
-    branch.rotateZ(side * -0.58);
-    branch.translate(side * 0.15, 0.24, 0);
+  const tips =
+    variant === 1
+      ? [
+          [-0.58, 0.82, 0],
+          [0.55, 0.78, 0.1],
+          [0, 0.7, -0.38],
+        ]
+      : variant === 2
+        ? [
+            [-0.7, 0.68, 0],
+            [0.63, 0.8, 0.1],
+            [0.32, 0.4, -0.1],
+          ]
+        : [
+            [-0.4, 0.78, 0],
+            [0.43, 0.86, 0.05],
+          ];
+  for (const [x, y, z] of tips) {
+    const start = new THREE.Vector3(Math.sin(0.65 * 3.8) * bend, 0.15, 0),
+      end = new THREE.Vector3(x, y, z),
+      direction = end.clone().sub(start);
+    const branch = new THREE.CylinderGeometry(0.035, thickness * 0.45, direction.length(), 7);
+    branch.applyQuaternion(
+      new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize()),
+    );
+    branch.translate(...start.add(end).multiplyScalar(0.5).toArray());
     parts.push(branch);
   }
   const merged = mergeGeometries(parts);

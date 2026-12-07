@@ -64,3 +64,8 @@ Follow-up references pin forked trunks and a few large unequal cloud-like crown
 volumes, without tiny leaf plates. Rocks must be varied angular gray boulders
 with occasional pale veins, not egg-shaped pebbles. Place them only in the water
 and at the shoreline, never scattered across grassy fields.
+
+Use several simple tree varieties from the follow-up reference set: broad full
+crowns, bent trunks with separated heads, tall slim silhouettes, and irregular
+forked trees. Vary silhouettes as well as color/scale; fine leaf detail is not
+needed.

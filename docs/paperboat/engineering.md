@@ -79,9 +79,14 @@ to 0.65 after sustained slow frames. Frame elapsed time is bounded at 0.5 second
 while fixed physics substeps remain 1/60 s. Static shadows refresh only when the
 chunk-anchored light moves; its cached projection matrix still updates each frame.
 
-Three large cloud-like crown volumes and a forked trunk form each tree. Four
+Four tree varieties combine three to five cloud-like crown volumes with
+matching forked/bent trunks. Their geometry and materials are shared. Four
 faceted gray rock variants fit the same collision footprint; sparse pale veins
 follow water obstacles. Decorative rocks are confined to the shoreline. Grass,
 flowers, bush/tree clusters and waterfall foam are instanced. Bank normals are calculated from the
 global terrain field, and a geometry test checks front-face orientation against
 upward normals on both sides. Physics and obstacle placement are unchanged.
+
+The full four-case desktop/mobile WebGL gate passed after the faceted rock pass.
+The subsequent tree-variety-only update is checked with fresh rendered desktop
+and mobile captures; stream physics, camera, shaders and controls are unchanged.
