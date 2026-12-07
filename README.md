@@ -166,3 +166,16 @@ Approved recordings ship as `public/audio/intro.mp3`
 Generated once with ElevenLabs using `eleven_multilingual_v2`, they are served as
 ordinary static assets. Never store API credentials in this repo.
 There are no ElevenLabs runtime calls, SDKs or browser credentials.
+
+## Paperboat
+
+`/paperboat/` is a standalone meditative Three.js scene with the shared site
+header: an origami boat, endless seeded stream, small cascades and stones.
+Launch and watch; drag or use arrow keys to slowly turn the orthographic camera.
+Space pauses a focused canvas. Sound is opt-in. New stream chooses a fresh seed;
+`/paperboat/?seed=42` reproduces a journey. There is no boat steering or score.
+
+Three.js is dynamically imported only by this route. River and reduced capsule
+physics are pure TypeScript; eight recycled chunks and a floating render origin
+bound resources. See [engineering notes](docs/paperboat/engineering.md) and
+[experience contract](docs/paperboat/spec.md).
