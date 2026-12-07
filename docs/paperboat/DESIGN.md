@@ -29,7 +29,8 @@ the reference game's production quality is not claimed.
 - Grass field: `#6eac28`, with layered greens `#4e8d1c`, `#70b624`, `#89bc25`.
 - Earth: `#997043`; wet shoreline: `#92987c`; stones: `#69717e` to `#a8aeba`.
 - Water: blue-green depth and shallow-edge variation, animated caustic patterns,
-  restrained highlights, broken edge foam and aerated cascades.
+  restrained highlights, broken edge foam and softly streaked cascades with surface foam at the foot.
+  No solid white foam meshes are used.
 - Paper: warm ivory `#f5efdd`; interface ink remains `#233f37`.
 
 ## Composition and motion
@@ -55,3 +56,7 @@ slow frames. Static light shadows refresh on chunk changes, not every frame.
 Two internal post-processing buffers, their
 passes and the studio environment are disposed with the scene. The miniature
 finish extends rendering, not the physics or procedural stream contract.
+
+A temporary FPS readout sits in the upper-right scene corner. It measures actual
+render intervals over at least one wall-clock second; ready/paused states are
+explicit. It does not update React state each frame or announce live readings.

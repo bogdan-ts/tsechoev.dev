@@ -48,7 +48,10 @@ test("launch, orbit, pause, cross a waterfall and recycle the stream", async ({
   await expect
     .poll(async () => Number(await canvas.getAttribute("data-distance")), { timeout: 20000 })
     .toBeGreaterThan(2);
+  const meter = page.locator('output[aria-label="Render frames per second"]');
+  await expect(meter).toHaveText(/^FPS \d+$/, { timeout: 10000 });
   await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(meter).toContainText("paused");
   const paused = await canvas.getAttribute("data-distance");
   await page.screenshot({ path: testInfo.outputPath("paperboat-paused.png") });
   await page.waitForTimeout(600);
@@ -63,6 +66,7 @@ test("launch, orbit, pause, cross a waterfall and recycle the stream", async ({
   await page.getByRole("button", { name: "New stream" }).click();
   await expect(page.getByRole("button", { name: "Launch boat" })).toBeVisible();
   await expect(canvas).toHaveAttribute("data-distance", "0.000");
+  await expect(meter).toContainText("ready");
   await page.getByRole("link", { name: "Simple", exact: true }).click();
   // Software WebGL can flush queued scenery draws during route teardown.
   await expect(page).toHaveURL(/\/simple\//, { timeout: 30000 });

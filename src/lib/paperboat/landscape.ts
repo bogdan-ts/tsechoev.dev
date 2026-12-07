@@ -98,12 +98,6 @@ export class Landscape {
     side: THREE.DoubleSide,
   });
   private readonly trunk = new THREE.MeshStandardMaterial({ color: "#815b32", roughness: 0.65 });
-  private readonly foam = new THREE.MeshStandardMaterial({
-    color: "#eff9ef",
-    roughness: 0.24,
-    emissive: "#8ab2aa",
-    emissiveIntensity: 0.15,
-  });
   private readonly petals = new THREE.MeshStandardMaterial({ color: "#fff8df", roughness: 0.65 });
   private readonly flowerCenter = new THREE.MeshStandardMaterial({
     color: "#e6ae38",
@@ -125,7 +119,6 @@ export class Landscape {
   private readonly crownGeometry = createCrownGeometry();
   private readonly trunkGeometries = TREE_CROWNS.map((_, i) => createTrunkGeometry(i));
   private readonly grassGeometry = grassGeometry();
-  private readonly foamGeometry = new THREE.SphereGeometry(0.11, 6, 4);
   private readonly petalGeometry = new THREE.SphereGeometry(0.09, 6, 4);
   private readonly flowerGeometry = new THREE.SphereGeometry(0.055, 6, 4);
   private readonly shadowGeometry = new THREE.PlaneGeometry(2, 2);
@@ -145,6 +138,7 @@ export class Landscape {
     const positions: number[] = [],
       uvs: number[] = [],
       slopes: number[] = [],
+      foamLevels: number[] = [],
       indices: number[] = [];
     for (let row = 0; row <= rows; row++) {
       const s = s0 + (row / rows) * CHUNK_LENGTH,
@@ -158,6 +152,11 @@ export class Landscape {
         );
         uvs.push(u, s);
         slopes.push(-sample.slope);
+        const fall = river.fall(Math.floor(s / FALL_CELL));
+        const after = s - fall.end;
+        foamLevels.push(
+          after >= -0.25 && after < 2.5 ? Math.exp(-(((after - 0.45) / 0.85) ** 2)) : 0,
+        );
         if (row < rows && col < columns) {
           const a = row * (columns + 1) + col,
             b = a + columns + 1;
@@ -169,6 +168,7 @@ export class Landscape {
     water.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     water.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     water.setAttribute("slope", new THREE.Float32BufferAttribute(slopes, 1));
+    water.setAttribute("foam", new THREE.Float32BufferAttribute(foamLevels, 1));
     water.setIndex(indices);
     water.computeVertexNormals();
     owned.push(water);
@@ -401,19 +401,6 @@ export class Landscape {
         shadow.scale.setScalar(stone.radius * 1.5);
         group.add(shadow);
       }
-      const fall = river.fall(cell);
-      if (fall.end >= s0 && fall.end < s0 + CHUNK_LENGTH) {
-        const sample = river.sample(fall.end),
-          foam = make(this.foamGeometry, this.foam, 36);
-        for (let i = 0; i < 36; i++) {
-          const position = new THREE.Vector3(
-            sample.x - origin.x + (i / 35 - 0.5) * sample.width * 0.94,
-            sample.y - origin.y + 0.045,
-            -(fall.end - s0) - random(river.seed, cell * 40 + i, 91) * 0.6,
-          );
-          set(foam, i, position, 0.8 + random(river.seed, i + cell, 92), 0.4, 1.4, 0);
-        }
-      }
     }
     return {
       index,
@@ -434,7 +421,6 @@ export class Landscape {
       this.crown,
       this.grass,
       this.trunk,
-      this.foam,
       this.petals,
       this.flowerCenter,
       this.contact,
@@ -447,7 +433,6 @@ export class Landscape {
       this.crownGeometry,
       ...this.trunkGeometries,
       this.grassGeometry,
-      this.foamGeometry,
       this.petalGeometry,
       this.flowerGeometry,
       this.shadowGeometry,

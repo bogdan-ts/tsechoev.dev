@@ -69,3 +69,10 @@ Use several simple tree varieties from the follow-up reference set: broad full
 crowns, bent trunks with separated heads, tall slim silhouettes, and irregular
 forked trees. Vary silhouettes as well as color/scale; fine leaf detail is not
 needed.
+
+## Waterfall refinement and temporary diagnostics
+
+Remove solid white foam meshes at cascades. Use flowing, irregular water ribbons
+and soft surface foam at the foot instead of uniform bright stripes. Preserve
+waterfall geometry and physics. Show temporary measured render FPS, sampled over
+at least one wall-clock second, with explicit ready/paused states.
