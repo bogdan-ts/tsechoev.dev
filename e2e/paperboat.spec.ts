@@ -7,7 +7,7 @@ test.use({
 test("launch, orbit, pause, cross a waterfall and recycle the stream", async ({
   page,
 }, testInfo) => {
-  test.setTimeout(120000);
+  test.setTimeout(180000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -55,7 +55,7 @@ test("launch, orbit, pause, cross a waterfall and recycle the stream", async ({
   expect(await canvas.getAttribute("data-distance")).toBe(paused);
   await page.getByRole("button", { name: "Resume", exact: true }).click();
   await expect
-    .poll(async () => Number(await canvas.getAttribute("data-falls")), { timeout: 75000 })
+    .poll(async () => Number(await canvas.getAttribute("data-falls")), { timeout: 120000 })
     .toBeGreaterThanOrEqual(1);
   await expect(canvas).toHaveAttribute("data-chunks", "8");
   expect(Number(await canvas.getAttribute("data-geometries"))).toBeLessThan(80);

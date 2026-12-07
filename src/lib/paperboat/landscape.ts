@@ -1,5 +1,13 @@
 import * as THREE from "three";
 import { type River, random, FALL_CELL } from "./river";
+import { shadowTexture } from "./miniature";
+import {
+  createStoneGeometry,
+  createStoneVeins,
+  createCrownGeometry,
+  createTrunkGeometry,
+  STONE_VARIANTS,
+} from "./shapes";
 
 export const CHUNK_LENGTH = 26;
 export const CHUNK_COUNT = 8;
@@ -9,36 +17,117 @@ export type RiverChunk = {
   origin: THREE.Vector3;
   dispose: () => void;
 };
+const BANK_WIDTHS = [0, 0.13, 0.32, 0.53, 0.78, 1.03, 1.5, 2.4, 4.2, 7.5, 15, 30];
+const BANK_HEIGHTS = [-0.025, 0.04, 0.2, 0.58, 0.91, 1.03, 1.08, 1.12, 1.15, 1.25, 1.4, 1.5];
+function bankHeight(s: number, w: number, side: number) {
+  let i = 0;
+  while (i < BANK_WIDTHS.length - 2 && w > BANK_WIDTHS[i + 1]) i++;
+  const t = Math.max(0, Math.min(1, (w - BANK_WIDTHS[i]) / (BANK_WIDTHS[i + 1] - BANK_WIDTHS[i])));
+  const blend = t * t * (3 - 2 * t);
+  const base = BANK_HEIGHTS[i] * (1 - blend) + BANK_HEIGHTS[i + 1] * blend;
+  return (
+    base +
+    (Math.sin(s * 0.17 + side * 4) * 0.11 + Math.sin(s * 0.08 + w * 0.6) * 0.09) *
+      Math.min(1, w / 2.4)
+  );
+}
+function grassGeometry() {
+  const vertices: number[] = [];
+  for (let blade = 0; blade < 3; blade++) {
+    const angle = (blade * Math.PI * 2) / 3;
+    const point = (x: number, y: number, z: number) => [
+      x * Math.cos(angle) + z * Math.sin(angle),
+      y,
+      z * Math.cos(angle) - x * Math.sin(angle),
+    ];
+    const points = [
+      point(-0.065, 0, 0),
+      point(0.065, 0, 0),
+      point(-0.055, 0.27, 0.06),
+      point(0.055, 0.27, 0.06),
+      point(0, 0.62, 0.2),
+    ];
+    for (const i of [0, 1, 2, 1, 3, 2, 2, 3, 4]) vertices.push(...points[i]);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+function groundTexture() {
+  const size = 64,
+    data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const value = 220 + Math.floor(random(91, i, 3) * 35);
+    data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = value;
+    data[i * 4 + 3] = 255;
+  }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
 
 export class Landscape {
   readonly waterMaterial: THREE.ShaderMaterial;
+  private readonly texture = groundTexture();
+  private readonly shadow = shadowTexture();
   private readonly ground = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 1,
-    flatShading: true,
+    roughness: 0.88,
+    map: this.texture,
+    bumpMap: this.texture,
+    bumpScale: 0.025,
     side: THREE.DoubleSide,
   });
   private readonly stone = new THREE.MeshStandardMaterial({
-    color: "#9ba493",
-    roughness: 0.95,
-    flatShading: true,
-  });
-  private readonly leaf = new THREE.MeshStandardMaterial({
     color: "#ffffff",
-    roughness: 1,
+    vertexColors: true,
+    roughness: 0.82,
     flatShading: true,
   });
-  private readonly trunk = new THREE.MeshStandardMaterial({ color: "#77745a", roughness: 1 });
-  private readonly foam = new THREE.MeshBasicMaterial({
-    color: "#e4edda",
-    transparent: true,
-    opacity: 0.63,
+  private readonly crown = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.68 });
+  private readonly veins = new THREE.MeshStandardMaterial({ color: "#c3cad0", roughness: 0.88 });
+  private readonly grass = new THREE.MeshStandardMaterial({
+    color: "#ffffff",
+    roughness: 0.48,
+    side: THREE.DoubleSide,
   });
-  private readonly rockGeometry = new THREE.IcosahedronGeometry(1, 0);
-  private readonly leafGeometry = new THREE.IcosahedronGeometry(1, 0);
-  private readonly trunkGeometry = new THREE.CylinderGeometry(0.07, 0.11, 1, 5);
-  private readonly grassGeometry = new THREE.ConeGeometry(0.11, 0.48, 3);
-  private readonly foamGeometry = new THREE.IcosahedronGeometry(0.11, 0);
+  private readonly trunk = new THREE.MeshStandardMaterial({ color: "#815b32", roughness: 0.65 });
+  private readonly foam = new THREE.MeshStandardMaterial({
+    color: "#eff9ef",
+    roughness: 0.24,
+    emissive: "#8ab2aa",
+    emissiveIntensity: 0.15,
+  });
+  private readonly petals = new THREE.MeshStandardMaterial({ color: "#fff8df", roughness: 0.65 });
+  private readonly flowerCenter = new THREE.MeshStandardMaterial({
+    color: "#e6ae38",
+    roughness: 0.55,
+  });
+  private readonly contact = new THREE.MeshBasicMaterial({
+    color: "#174b54",
+    map: this.shadow,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+  });
+  private readonly rockGeometries = Array.from({ length: STONE_VARIANTS }, (_, i) =>
+    createStoneGeometry(i),
+  );
+  private readonly veinGeometries = this.rockGeometries.map((geometry, i) =>
+    createStoneVeins(geometry, i),
+  );
+  private readonly crownGeometry = createCrownGeometry();
+  private readonly trunkGeometry = createTrunkGeometry();
+  private readonly grassGeometry = grassGeometry();
+  private readonly foamGeometry = new THREE.SphereGeometry(0.11, 6, 4);
+  private readonly petalGeometry = new THREE.SphereGeometry(0.09, 6, 4);
+  private readonly flowerGeometry = new THREE.SphereGeometry(0.055, 6, 4);
+  private readonly shadowGeometry = new THREE.PlaneGeometry(2, 2);
   constructor(waterMaterial: THREE.ShaderMaterial) {
     this.waterMaterial = waterMaterial;
   }
@@ -48,7 +137,8 @@ export class Landscape {
       s0 = index * CHUNK_LENGTH;
     const center = river.sample(s0),
       origin = new THREE.Vector3(center.x, center.y, -s0);
-    const owned: THREE.BufferGeometry[] = [];
+    const owned: THREE.BufferGeometry[] = [],
+      instances: THREE.InstancedMesh[] = [];
     const rows = 52,
       columns = 12;
     const positions: number[] = [],
@@ -86,99 +176,190 @@ export class Landscape {
     for (const side of [-1, 1]) {
       const vertices: number[] = [],
         colors: number[] = [],
+        normals: number[] = [],
+        bankUvs: number[] = [],
         bankIndices: number[] = [];
-      const widths = [0, 0.35, 1.15, 3.0, 7.0, 15, 30];
       for (let row = 0; row <= rows; row++) {
         const s = s0 + (row / rows) * CHUNK_LENGTH,
           sample = river.sample(s);
-        for (let col = 0; col < widths.length; col++) {
-          const w = widths[col];
-          const hill = Math.sin(s * 0.13 + side * 4) * 0.17 + Math.cos(s * 0.07) * 0.2;
-          const height =
-            col === 0
-              ? -0.035
-              : col === 1
-                ? 0.055
-                : 0.12 + Math.sqrt(w) * 0.21 + hill * Math.min(1, w / 3);
-          vertices.push(
-            sample.x - origin.x + side * (sample.width / 2 + w),
-            sample.y - origin.y + height,
-            -(s - s0),
-          );
-          const color = new THREE.Color(col < 2 ? "#b3b58a" : "#7c9563");
+        for (let col = 0; col < BANK_WIDTHS.length; col++) {
+          const w = BANK_WIDTHS[col],
+            x = sample.x + side * (sample.width / 2 + w);
+          vertices.push(x - origin.x, sample.y - origin.y + bankHeight(s, w, side), -(s - s0));
+          bankUvs.push(x * 0.5, s * 0.5);
+          const a = river.sample(s - 0.05),
+            b = river.sample(s + 0.05);
+          const dy =
+            (b.y + bankHeight(s + 0.05, w, side) - a.y - bankHeight(s - 0.05, w, side)) / 0.1;
+          const dx = (b.x + (side * b.width) / 2 - a.x - (side * a.width) / 2) / 0.1;
+          const dw =
+            (bankHeight(s, w + 0.01, side) - bankHeight(s, Math.max(0, w - 0.01), side)) /
+            (w === 0 ? 0.01 : 0.02);
+          const normal = new THREE.Vector3(dw, -side, dx * dw - dy * side);
+          if (normal.y < 0) normal.negate();
+          normal.normalize();
+          normals.push(normal.x, normal.y, normal.z);
+          const color = new THREE.Color(col < 2 ? "#92987c" : col < 5 ? "#997043" : "#6eac28");
           color.multiplyScalar(
-            0.94 + 0.07 * Math.sin(s * 0.15 + col * 1.9) + 0.045 * Math.cos(s * 0.43 + w),
+            0.94 + 0.055 * Math.sin(s * 0.17 + w * 0.7) + 0.025 * Math.sin(s * 0.61 + w),
           );
           colors.push(color.r, color.g, color.b);
-          if (row < rows && col < widths.length - 1) {
-            const a = row * widths.length + col,
-              b = a + widths.length;
-            bankIndices.push(a, a + 1, b, a + 1, b + 1, b);
+          if (row < rows && col < BANK_WIDTHS.length - 1) {
+            const a = row * BANK_WIDTHS.length + col,
+              b = a + BANK_WIDTHS.length;
+            if (side > 0) bankIndices.push(a, a + 1, b, a + 1, b + 1, b);
+            else bankIndices.push(a, b, a + 1, a + 1, b, b + 1);
           }
         }
       }
       const bank = new THREE.BufferGeometry();
       bank.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+      bank.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+      bank.setAttribute("uv", new THREE.Float32BufferAttribute(bankUvs, 2));
       bank.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
       bank.setIndex(bankIndices);
-      bank.computeVertexNormals();
       owned.push(bank);
       const mesh = new THREE.Mesh(bank, this.ground);
       mesh.receiveShadow = true;
       group.add(mesh);
     }
 
-    const matrix = new THREE.Object3D();
-    const bankRocks = new THREE.InstancedMesh(this.rockGeometry, this.stone, 24);
-    const grass = new THREE.InstancedMesh(this.grassGeometry, this.leaf, 68);
-    const trees = new THREE.InstancedMesh(this.leafGeometry, this.leaf, 10);
-    const trunks = new THREE.InstancedMesh(this.trunkGeometry, this.trunk, 5);
-    const color = new THREE.Color();
-    for (let i = 0; i < 68; i++) {
-      const r = (salt: number) => random(river.seed, index * 101 + i, salt);
-      const s = s0 + r(70) * CHUNK_LENGTH,
-        sample = river.sample(s),
-        side = r(71) > 0.5 ? 1 : -1;
-      const lateral = side * (sample.width / 2 + 0.3 + r(72) * 2.3);
-      matrix.position.set(sample.x - origin.x + lateral, sample.y - origin.y + 0.28, -(s - s0));
-      matrix.rotation.set((r(73) - 0.5) * 0.3, r(74) * Math.PI, (r(75) - 0.5) * 0.3);
-      matrix.scale.setScalar(0.45 + r(76) * 0.9);
+    const make = (geometry: THREE.BufferGeometry, material: THREE.Material, count: number) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, count);
+      instances.push(mesh);
+      group.add(mesh);
+      return mesh;
+    };
+    const rocks = this.rockGeometries.map((geometry) => make(geometry, this.stone, 8));
+    const grass = make(this.grassGeometry, this.grass, 720);
+    const crowns = make(this.crownGeometry, this.crown, 46);
+    const trunks = make(this.trunkGeometry, this.trunk, 6);
+    const petals = make(this.petalGeometry, this.petals, 120);
+    const centers = make(this.flowerGeometry, this.flowerCenter, 24);
+    const matrix = new THREE.Object3D(),
+      color = new THREE.Color();
+    const at = (s: number, side: number, w: number) => {
+      const sample = river.sample(s);
+      return new THREE.Vector3(
+        sample.x - origin.x + side * (sample.width / 2 + w),
+        sample.y - origin.y + bankHeight(s, w, side),
+        -(s - s0),
+      );
+    };
+    const set = (
+      mesh: THREE.InstancedMesh,
+      i: number,
+      position: THREE.Vector3,
+      x: number,
+      y: number,
+      z: number,
+      angle: number,
+      tint?: string,
+    ) => {
+      matrix.position.copy(position);
+      matrix.rotation.set(0, angle, 0);
+      matrix.scale.set(x, y, z);
       matrix.updateMatrix();
-      grass.setMatrixAt(i, matrix.matrix);
-      color.set(i % 5 === 0 ? "#b1b779" : "#6e884d");
-      grass.setColorAt(i, color);
-      if (i < 24) {
-        matrix.position.y = sample.y - origin.y + 0.04;
-        matrix.scale.set(0.12 + r(77) * 0.28, 0.1 + r(78) * 0.16, 0.15 + r(79) * 0.3);
-        matrix.updateMatrix();
-        bankRocks.setMatrixAt(i, matrix.matrix);
+      mesh.setMatrixAt(i, matrix.matrix);
+      if (tint) {
+        color.set(tint);
+        mesh.setColorAt(i, color);
       }
-      if (i < 5) {
-        const height = 1.0 + r(80) * 1.4;
-        matrix.position.x = sample.x - origin.x + side * (sample.width / 2 + 3.5 + r(81) * 10);
-        matrix.position.y = sample.y - origin.y + 0.6 + height * 0.5;
-        matrix.rotation.set(0, r(82) * 6, 0);
-        matrix.scale.set(1, height, 1);
-        matrix.updateMatrix();
-        trunks.setMatrixAt(i, matrix.matrix);
-        for (let layer = 0; layer < 2; layer++) {
-          matrix.position.y += layer === 0 ? height * 0.45 : 0.42;
-          matrix.scale.set(
-            1.0 + r(83) * 0.5 - layer * 0.2,
-            0.8 - layer * 0.15,
-            0.9 + r(84) * 0.4 - layer * 0.2,
-          );
-          matrix.updateMatrix();
-          trees.setMatrixAt(i * 2 + layer, matrix.matrix);
-          color.set(i % 3 === 0 ? "#aab46c" : i % 3 === 1 ? "#718b52" : "#8b9b5b");
-          trees.setColorAt(i * 2 + layer, color);
+    };
+    for (let i = 0; i < 720; i++) {
+      const r = (salt: number) => random(river.seed, index * 907 + i, salt);
+      const s = s0 + r(70) * CHUNK_LENGTH,
+        side = r(71) > 0.5 ? 1 : -1;
+      const w = 1.02 + r(72) ** 2 * 6.5,
+        scale = 0.42 + r(73) * 0.75;
+      set(
+        grass,
+        i,
+        at(s, side, w),
+        scale,
+        scale * (0.7 + r(74) * 0.5),
+        scale,
+        r(75) * 6.28,
+        i % 7 === 0 ? "#b0cf3b" : i % 3 === 0 ? "#4e8d1c" : "#70b624",
+      );
+      if (i < 32) {
+        const position = at(s, side, 0.1 + r(77) * 0.54);
+        position.y += 0.02;
+        set(
+          rocks[(i + ((river.seed + index) & 3)) % STONE_VARIANTS],
+          Math.floor(i / STONE_VARIANTS),
+          position,
+          0.19 + r(78) * 0.23,
+          0.14 + r(79) * 0.22,
+          0.21 + r(80) * 0.24,
+          r(81) * 6.28,
+        );
+      }
+      if (i < 24) {
+        const root = at(s, side, 1.25 + r(82) * 3.8);
+        root.y += 0.18;
+        set(centers, i, root, 1, 0.6, 1, 0);
+        for (let petal = 0; petal < 5; petal++) {
+          const angle = (petal * Math.PI * 2) / 5;
+          const position = root
+            .clone()
+            .add(new THREE.Vector3(Math.cos(angle) * 0.1, -0.01, Math.sin(angle) * 0.1));
+          set(petals, i * 5 + petal, position, 0.85, 0.42, 1.25, -angle);
         }
       }
     }
-    trees.castShadow = true;
+    let crownIndex = 0;
+    for (let tree = 0; tree < 6; tree++) {
+      const r = (salt: number) => random(river.seed, index * 43 + tree, salt);
+      const s = s0 + r(91) * CHUNK_LENGTH,
+        side = tree % 2 ? 1 : -1;
+      const root = at(s, side, 3.3 + r(92) * 5.5),
+        height = 1.12 + r(93) * 0.48;
+      const wood = root.clone();
+      wood.y += height / 2;
+      set(trunks, tree, wood, 1.1, height, 1.1, r(94) * 0.4 - 0.2);
+      const center = root.clone();
+      center.y += height + 0.3;
+      const size = 0.95 + r(95) * 0.26;
+      const shapes = [
+        { x: -0.18, y: 0.58, z: 0.24, sx: 0.78, sy: 0.91, sz: 0.8, tint: "#719b21" },
+        { x: -0.56, y: -0.02, z: -0.14, sx: 0.8, sy: 0.68, sz: 0.78, tint: "#648f21" },
+        { x: 0.46, y: 0.02, z: -0.08, sx: 0.96, sy: 0.75, sz: 0.9, tint: "#8bae26" },
+      ];
+      for (const shape of shapes) {
+        const position = center
+          .clone()
+          .add(new THREE.Vector3(shape.x, shape.y, shape.z).multiplyScalar(size));
+        set(
+          crowns,
+          crownIndex++,
+          position,
+          shape.sx * size,
+          shape.sy * size,
+          shape.sz * size,
+          r(96) * 0.25,
+          shape.tint,
+        );
+      }
+    }
+    for (let bush = 0; bush < 14; bush++) {
+      const r = (salt: number) => random(river.seed, index * 71 + bush, salt);
+      const center = at(s0 + r(101) * CHUNK_LENGTH, bush % 2 ? 1 : -1, 1.0 + r(102) * 2.1);
+      center.y += 0.16;
+      const size = 0.42 + r(103) * 0.15;
+      set(crowns, crownIndex++, center, size, size * 0.72, size, r(104) * 6, "#6e9a23");
+      center.x += size * 0.4;
+      center.y += size * 0.24;
+      set(crowns, crownIndex++, center, size * 0.7, size * 0.7, size * 0.7, r(105) * 3, "#86aa2a");
+    }
+    crowns.castShadow = true;
+    crowns.receiveShadow = false;
     trunks.castShadow = true;
-    bankRocks.castShadow = true;
-    group.add(bankRocks, grass, trees, trunks);
+    rocks.forEach((mesh) => {
+      mesh.castShadow = true;
+    });
+    grass.receiveShadow = false;
+
     for (
       let cell = Math.floor(s0 / FALL_CELL) - 1;
       cell <= Math.floor((s0 + CHUNK_LENGTH) / FALL_CELL);
@@ -186,8 +367,9 @@ export class Landscape {
     ) {
       for (const stone of river.rocks(cell)) {
         if (stone.s < s0 || stone.s >= s0 + CHUNK_LENGTH) continue;
+        const variant = Math.floor(random(river.seed, stone.id, 139) * STONE_VARIANTS);
         const sample = river.sample(stone.s),
-          mesh = new THREE.Mesh(this.rockGeometry, this.stone);
+          mesh = new THREE.Mesh(this.rockGeometries[variant], this.stone);
         mesh.position.set(
           sample.x - origin.x + stone.lateral,
           sample.y - origin.y + 0.05,
@@ -197,19 +379,32 @@ export class Landscape {
         mesh.rotation.y = random(river.seed, cell, 90) * 6;
         mesh.castShadow = true;
         group.add(mesh);
+        const veinGeometry = this.veinGeometries[variant];
+        if (veinGeometry) {
+          const detail = new THREE.Mesh(veinGeometry, this.veins);
+          detail.position.copy(mesh.position);
+          detail.quaternion.copy(mesh.quaternion);
+          detail.scale.copy(mesh.scale);
+          group.add(detail);
+        }
+        const shadow = new THREE.Mesh(this.shadowGeometry, this.contact);
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.copy(mesh.position);
+        shadow.position.y = sample.y - origin.y + 0.012;
+        shadow.scale.setScalar(stone.radius * 1.5);
+        group.add(shadow);
       }
       const fall = river.fall(cell);
       if (fall.end >= s0 && fall.end < s0 + CHUNK_LENGTH) {
-        const sample = river.sample(fall.end);
-        for (let i = 0; i < 22; i++) {
-          const mesh = new THREE.Mesh(this.foamGeometry, this.foam);
-          mesh.position.set(
-            sample.x - origin.x + (i / 21 - 0.5) * sample.width * 0.93,
-            sample.y - origin.y + 0.035,
-            -(fall.end - s0) - random(river.seed, cell * 30 + i, 91) * 0.65,
+        const sample = river.sample(fall.end),
+          foam = make(this.foamGeometry, this.foam, 36);
+        for (let i = 0; i < 36; i++) {
+          const position = new THREE.Vector3(
+            sample.x - origin.x + (i / 35 - 0.5) * sample.width * 0.94,
+            sample.y - origin.y + 0.045,
+            -(fall.end - s0) - random(river.seed, cell * 40 + i, 91) * 0.6,
           );
-          mesh.scale.set(1.1 + random(river.seed, i + cell, 92), 0.28, 1.7);
-          group.add(mesh);
+          set(foam, i, position, 0.8 + random(river.seed, i + cell, 92), 0.4, 1.4, 0);
         }
       }
     }
@@ -218,25 +413,39 @@ export class Landscape {
       group,
       origin,
       dispose: () => {
-        for (const geometry of owned) geometry.dispose();
-        bankRocks.dispose();
-        grass.dispose();
-        trees.dispose();
-        trunks.dispose();
+        owned.forEach((geometry) => geometry.dispose());
+        instances.forEach((mesh) => mesh.dispose());
       },
     };
   }
   dispose() {
-    this.waterMaterial.dispose();
-    this.ground.dispose();
-    this.stone.dispose();
-    this.leaf.dispose();
-    this.trunk.dispose();
-    this.foam.dispose();
-    this.rockGeometry.dispose();
-    this.leafGeometry.dispose();
-    this.trunkGeometry.dispose();
-    this.grassGeometry.dispose();
-    this.foamGeometry.dispose();
+    [
+      this.waterMaterial,
+      this.ground,
+      this.stone,
+      this.veins,
+      this.crown,
+      this.grass,
+      this.trunk,
+      this.foam,
+      this.petals,
+      this.flowerCenter,
+      this.contact,
+    ].forEach((material) => material.dispose());
+    [
+      ...this.rockGeometries,
+      ...this.veinGeometries.filter(
+        (geometry): geometry is THREE.BufferGeometry => geometry !== null,
+      ),
+      this.crownGeometry,
+      this.trunkGeometry,
+      this.grassGeometry,
+      this.foamGeometry,
+      this.petalGeometry,
+      this.flowerGeometry,
+      this.shadowGeometry,
+    ].forEach((geometry) => geometry.dispose());
+    this.texture.dispose();
+    this.shadow.dispose();
   }
 }

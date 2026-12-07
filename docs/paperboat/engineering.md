@@ -55,7 +55,7 @@ leave the route and handle unavailable WebGL on desktop and mobile.
 
 ## Review and validation
 
-The full formatting/lint/typecheck/unit gate passed with 63 tests. The four
+The full formatting/lint/typecheck/unit gate passed with 64 tests. The four
 desktop/mobile WebGL scenarios passed, including a real touch gesture, waterfall
 passage and a readable no-WebGL state. Shader compiler console errors are part
 of the browser failure check; an early GLSL reserved-name mistake was caught and
@@ -68,3 +68,20 @@ seeds. Its minor recoverable sound-notice issue was corrected.
 
 The existing Next.js version still emits a security-upgrade reminder during
 builds; framework upgrades are outside this game's change set.
+
+## Miniature art pass
+
+`miniature.ts` prefilters a small procedural studio-light environment and owns a
+RenderPass → nine-tap tilt-shift → OutputPass chain. Tone mapping and sRGB output
+are applied once by OutputPass. Internal multisampled targets and environment
+textures have explicit teardown. Pixel ratio starts capped at 1.25 and can fall
+to 0.65 after sustained slow frames. Frame elapsed time is bounded at 0.5 seconds
+while fixed physics substeps remain 1/60 s. Static shadows refresh only when the
+chunk-anchored light moves; its cached projection matrix still updates each frame.
+
+Three large cloud-like crown volumes and a forked trunk form each tree. Four
+faceted gray rock variants fit the same collision footprint; sparse pale veins
+follow water obstacles. Decorative rocks are confined to the shoreline. Grass,
+flowers, bush/tree clusters and waterfall foam are instanced. Bank normals are calculated from the
+global terrain field, and a geometry test checks front-face orientation against
+upward normals on both sides. Physics and obstacle placement are unchanged.

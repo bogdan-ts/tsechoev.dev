@@ -49,3 +49,18 @@ in the stream must collide with the boat and reduce its momentum. A local
 around-obstacle current and a clear passage prevent permanent jams, not a
 conditional speed boost. Momentary collision stops are natural; permanent stalls
 are not. Test collisions separately from unconstrained forward motion.
+
+## User art-direction update
+
+The user supplied three screenshots of the Link's Awakening remake as a visual
+reference. Replace the first flat/low-poly treatment with a toy-diorama look:
+rounded, softly highlighted objects, raised grass-topped banks with earth sides,
+dense dimensional plants, bright blue-green patterned water, soft shadows and
+restrained tilt-shift around a sharp boat. Preserve mechanics and the original
+paper-boat shape. This is an original scene using that visual approach, not a
+claim to reproduce the reference's assets or production quality exactly.
+
+Follow-up references pin forked trunks and a few large unequal cloud-like crown
+volumes, without tiny leaf plates. Rocks must be varied angular gray boulders
+with occasional pale veins, not egg-shaped pebbles. Place them only in the water
+and at the shoreline, never scattered across grassy fields.

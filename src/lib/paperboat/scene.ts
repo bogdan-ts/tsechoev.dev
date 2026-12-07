@@ -4,11 +4,17 @@ import { createPaperBoat } from "./boat";
 import { Landscape, CHUNK_COUNT, CHUNK_LENGTH, type RiverChunk } from "./landscape";
 import { createWaterMaterial } from "./water";
 import { StreamSound } from "./sound";
+import { MiniatureFinish, shadowTexture } from "./miniature";
 
 export type Phase = "ready" | "running" | "paused";
 export class PaperboatScene {
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly finish: MiniatureFinish;
+  private readonly paperShadow: THREE.Mesh;
+  private readonly shadowTexture = shadowTexture();
   private readonly scene = new THREE.Scene();
+  private readonly sunlight: THREE.DirectionalLight;
+  private shadowAnchor = -Infinity;
   private readonly camera = new THREE.OrthographicCamera(-16, 16, 10, -10, 0.1, 200);
   private readonly boat = createPaperBoat();
   private readonly landscape = new Landscape(createWaterMaterial());
@@ -20,6 +26,7 @@ export class PaperboatScene {
   private phase: Phase = "ready";
   private frameId = 0;
   private lastFrame = 0;
+  private slowFrames = 0;
   private lastStats = -1;
   private disposed = false;
   private angle = 0.62;
@@ -42,12 +49,13 @@ export class PaperboatScene {
       antialias: true,
       powerPreference: "high-performance",
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 0.92;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
     const canvas = this.renderer.domElement;
     canvas.setAttribute(
       "aria-label",
@@ -56,12 +64,14 @@ export class PaperboatScene {
     canvas.tabIndex = 0;
     canvas.style.touchAction = "none";
     this.host.append(canvas);
-    this.scene.background = new THREE.Color("#bccbb0");
-    this.scene.add(new THREE.HemisphereLight("#fff4d8", "#728967", 1.8));
-    const sunlight = new THREE.DirectionalLight("#fff1d2", 1.7);
-    sunlight.position.set(-14, 26, 10);
+    this.scene.background = new THREE.Color("#a8c976");
+    this.scene.add(new THREE.HemisphereLight("#fff4dc", "#536d31", 1.5));
+    const sunlight = (this.sunlight = new THREE.DirectionalLight("#fff1d5", 2.8));
+    sunlight.position.set(-11, 24, 13);
     sunlight.castShadow = true;
-    sunlight.shadow.mapSize.set(1024, 1024);
+    sunlight.shadow.mapSize.set(1536, 1536);
+    sunlight.shadow.radius = 2.5;
+    sunlight.shadow.bias = -0.0001;
     Object.assign(sunlight.shadow.camera, {
       left: -28,
       right: 28,
@@ -70,9 +80,24 @@ export class PaperboatScene {
       near: 0.5,
       far: 80,
     });
-    sunlight.shadow.normalBias = 0.05;
-    this.scene.add(sunlight);
+    sunlight.shadow.camera.updateProjectionMatrix();
+    sunlight.shadow.normalBias = 0.035;
+    this.scene.add(sunlight, sunlight.target);
     this.scene.add(this.boat);
+    this.paperShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.6, 2.4),
+      new THREE.MeshBasicMaterial({
+        color: "#13404f",
+        map: this.shadowTexture,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+      }),
+    );
+    this.paperShadow.rotation.x = -Math.PI / 2;
+    this.paperShadow.position.y = 0.012;
+    this.scene.add(this.paperShadow);
+    this.finish = new MiniatureFinish(this.renderer, this.scene, this.camera);
     const wakeGeometry = new THREE.BufferGeometry();
     wakeGeometry.setAttribute("position", new THREE.BufferAttribute(this.wakePositions, 3));
     this.wake = new THREE.LineSegments(
@@ -147,9 +172,11 @@ export class PaperboatScene {
     this.disposers.push(() => target.removeEventListener(name, listener));
   }
   private resize() {
+    if (this.disposed) return;
     const { width, height } = this.host.getBoundingClientRect();
     if (!width || !height) return;
     this.renderer.setSize(width, height);
+    this.finish.resize(width, height, this.renderer.getPixelRatio());
     const viewHeight = width < 600 ? 19 : 14;
     this.camera.left = (-viewHeight * width) / height / 2;
     this.camera.right = (viewHeight * width) / height / 2;
@@ -180,6 +207,23 @@ export class PaperboatScene {
       sample = river.sample(state.distance);
     const originX = sample.x + state.lateral,
       originY = sample.y;
+    // Translate the light with the static world, so cached terrain/tree shadows
+    // remain aligned while the floating origin follows the moving boat.
+    const anchorIndex = Math.floor(state.distance / CHUNK_LENGTH);
+    const anchorS = (anchorIndex + 0.5) * CHUNK_LENGTH;
+    const anchor = river.sample(anchorS);
+    const ax = anchor.x - originX,
+      ay = anchor.y - originY,
+      az = state.distance - anchorS;
+    this.sunlight.position.set(-11 + ax, 24 + ay, 13 + az);
+    this.sunlight.target.position.set(ax, ay, az);
+    this.sunlight.updateMatrixWorld();
+    this.sunlight.target.updateMatrixWorld();
+    this.sunlight.shadow.updateMatrices(this.sunlight);
+    if (anchorIndex !== this.shadowAnchor) {
+      this.shadowAnchor = anchorIndex;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
     for (const chunk of this.chunks.values()) {
       chunk.group.position.set(
         chunk.origin.x - originX,
@@ -237,7 +281,7 @@ export class PaperboatScene {
     this.renderer.domElement.dataset.orbit = this.angle.toFixed(4);
   }
   private render() {
-    if (!this.disposed) this.renderer.render(this.scene, this.camera);
+    if (!this.disposed) this.finish.render();
   }
   private schedule() {
     if (this.frameId || this.disposed || document.hidden) return;
@@ -246,8 +290,15 @@ export class PaperboatScene {
   private frame = (timestamp: number) => {
     this.frameId = 0;
     if (this.disposed || this.phase !== "running" || document.hidden) return;
-    const dt = this.lastFrame ? Math.min(0.1, (timestamp - this.lastFrame) / 1000) : 0;
+    const elapsed = this.lastFrame ? (timestamp - this.lastFrame) / 1000 : 0;
+    const dt = Math.min(0.5, elapsed);
     this.lastFrame = timestamp;
+    this.slowFrames = elapsed > 0.055 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 1);
+    if (this.slowFrames >= 6 && this.renderer.getPixelRatio() > 0.66) {
+      this.renderer.setPixelRatio(Math.max(0.65, this.renderer.getPixelRatio() * 0.8));
+      this.resize();
+      this.slowFrames = 0;
+    }
     const hits = this.simulation.state.collisions;
     this.simulation.advance(dt);
     if (this.simulation.state.collisions > hits) this.sound.impact();
@@ -291,6 +342,7 @@ export class PaperboatScene {
       chunk.dispose();
     }
     this.chunks.clear();
+    this.shadowAnchor = -Infinity;
     this.simulation = new BoatSimulation(crypto.getRandomValues(new Uint32Array(1))[0]);
     this.phase = "ready";
     this.sound.level(0);
@@ -321,6 +373,10 @@ export class PaperboatScene {
     this.wake.geometry.dispose();
     (this.wake.material as THREE.Material).dispose();
     this.landscape.dispose();
+    this.paperShadow.geometry.dispose();
+    (this.paperShadow.material as THREE.Material).dispose();
+    this.shadowTexture.dispose();
+    this.finish.dispose();
     this.sound.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

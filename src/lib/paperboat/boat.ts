@@ -35,17 +35,17 @@ export function createPaperBoat() {
   geometry.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({
     color: "#f5efdd",
-    roughness: 0.93,
+    roughness: 0.74,
     side: THREE.DoubleSide,
     flatShading: true,
   });
   const group = new THREE.Group();
   const hull = new THREE.Mesh(geometry, material);
-  hull.castShadow = true;
+  hull.castShadow = false;
   group.add(hull);
   const creases = new THREE.LineSegments(
     new THREE.EdgesGeometry(geometry, 18),
-    new THREE.LineBasicMaterial({ color: "#a4a493", transparent: true, opacity: 0.31 }),
+    new THREE.LineBasicMaterial({ color: "#a4a493", transparent: true, opacity: 0.19 }),
   );
   group.add(creases);
   return group;
