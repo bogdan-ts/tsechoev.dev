@@ -60,3 +60,8 @@ finish extends rendering, not the physics or procedural stream contract.
 A temporary FPS readout sits in the upper-right scene corner. It measures actual
 render intervals over at least one wall-clock second; ready/paused states are
 explicit. It does not update React state each frame or announce live readings.
+
+Bank profiles now range from low sandy shores to higher grassy shelves, with
+independent left/right transitions. Warm sand blends into grass and vegetation
+is moved inland on wide beaches. Waterfall heights and obstacle-free stretches
+vary to break the repeated cascade–stone rhythm.

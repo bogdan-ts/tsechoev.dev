@@ -20,16 +20,19 @@ export type RiverChunk = {
 };
 const BANK_WIDTHS = [0, 0.13, 0.32, 0.53, 0.78, 1.03, 1.5, 2.4, 4.2, 7.5, 15, 30];
 const BANK_HEIGHTS = [-0.025, 0.04, 0.2, 0.58, 0.91, 1.03, 1.08, 1.12, 1.15, 1.25, 1.4, 1.5];
-function bankHeight(s: number, w: number, side: number) {
+function bankHeight(river: River, s: number, w: number, side: number) {
+  const profile = river.bank(s, side);
+  w /= profile.spread;
   let i = 0;
   while (i < BANK_WIDTHS.length - 2 && w > BANK_WIDTHS[i + 1]) i++;
   const t = Math.max(0, Math.min(1, (w - BANK_WIDTHS[i]) / (BANK_WIDTHS[i + 1] - BANK_WIDTHS[i])));
   const blend = t * t * (3 - 2 * t);
   const base = BANK_HEIGHTS[i] * (1 - blend) + BANK_HEIGHTS[i + 1] * blend;
   return (
-    base +
+    base * profile.height +
     (Math.sin(s * 0.17 + side * 4) * 0.11 + Math.sin(s * 0.08 + w * 0.6) * 0.09) *
-      Math.min(1, w / 2.4)
+      Math.min(1, w / 2.4) *
+      (1 - profile.beach * 0.8)
   );
 }
 function grassGeometry() {
@@ -186,21 +189,33 @@ export class Landscape {
         for (let col = 0; col < BANK_WIDTHS.length; col++) {
           const w = BANK_WIDTHS[col],
             x = sample.x + side * (sample.width / 2 + w);
-          vertices.push(x - origin.x, sample.y - origin.y + bankHeight(s, w, side), -(s - s0));
+          vertices.push(
+            x - origin.x,
+            sample.y - origin.y + bankHeight(river, s, w, side),
+            -(s - s0),
+          );
           bankUvs.push(x * 0.5, s * 0.5);
           const a = river.sample(s - 0.05),
             b = river.sample(s + 0.05);
           const dy =
-            (b.y + bankHeight(s + 0.05, w, side) - a.y - bankHeight(s - 0.05, w, side)) / 0.1;
+            (b.y +
+              bankHeight(river, s + 0.05, w, side) -
+              a.y -
+              bankHeight(river, s - 0.05, w, side)) /
+            0.1;
           const dx = (b.x + (side * b.width) / 2 - a.x - (side * a.width) / 2) / 0.1;
           const dw =
-            (bankHeight(s, w + 0.01, side) - bankHeight(s, Math.max(0, w - 0.01), side)) /
+            (bankHeight(river, s, w + 0.01, side) -
+              bankHeight(river, s, Math.max(0, w - 0.01), side)) /
             (w === 0 ? 0.01 : 0.02);
           const normal = new THREE.Vector3(dw, -side, dx * dw - dy * side);
           if (normal.y < 0) normal.negate();
           normal.normalize();
           normals.push(normal.x, normal.y, normal.z);
+          const profile = river.bank(s, side);
           const color = new THREE.Color(col < 2 ? "#92987c" : col < 5 ? "#997043" : "#6eac28");
+          const sand = profile.beach * Math.max(0, Math.min(1, 1 - (w - 2) / 4));
+          color.lerp(new THREE.Color(w < 0.32 ? "#b3a079" : "#dfcb91"), sand);
           color.multiplyScalar(
             0.94 + 0.055 * Math.sin(s * 0.17 + w * 0.7) + 0.025 * Math.sin(s * 0.61 + w),
           );
@@ -240,11 +255,12 @@ export class Landscape {
     const centers = make(this.flowerGeometry, this.flowerCenter, 24);
     const matrix = new THREE.Object3D(),
       color = new THREE.Color();
-    const at = (s: number, side: number, w: number) => {
+    const at = (s: number, side: number, w: number, vegetation = true) => {
       const sample = river.sample(s);
+      w += vegetation ? river.bank(s, side).beach * 2.7 : 0;
       return new THREE.Vector3(
         sample.x - origin.x + side * (sample.width / 2 + w),
-        sample.y - origin.y + bankHeight(s, w, side),
+        sample.y - origin.y + bankHeight(river, s, w, side),
         -(s - s0),
       );
     };
@@ -285,7 +301,7 @@ export class Landscape {
         i % 7 === 0 ? "#b0cf3b" : i % 3 === 0 ? "#4e8d1c" : "#70b624",
       );
       if (i < 32) {
-        const position = at(s, side, 0.1 + r(77) * 0.54);
+        const position = at(s, side, 0.1 + r(77) * 0.54, false);
         position.y += 0.02;
         set(
           rocks[(i + ((river.seed + index) & 3)) % STONE_VARIANTS],

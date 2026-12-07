@@ -23,10 +23,30 @@ describe("procedural paperboat stream", () => {
         const a = river.fall(cell),
           b = river.fall(cell + 1);
         expect(b.start - a.start).toBeLessThanOrEqual(MAX_FALL_GAP);
-        expect(a.height).toBeGreaterThan(0.85);
+        expect(a.height).toBeGreaterThanOrEqual(0.25);
+        expect(a.height).toBeLessThanOrEqual(1.2);
         expect(river.nextFall(a.end + 0.01).start).toBe(b.start);
       }
     }
+  });
+  it("mixes obstacle-free stretches, upstream stones and varied drop heights", () => {
+    const river = new River(42);
+    const cells = Array.from({ length: 150 }, (_, i) => i);
+    expect(cells.some((i) => river.rocks(i).length === 0)).toBe(true);
+    expect(cells.some((i) => river.rocks(i).some((r) => r.s < river.fall(i).start))).toBe(true);
+    expect(cells.some((i) => river.rocks(i).some((r) => r.s > river.fall(i).end))).toBe(true);
+    expect(cells.some((i) => river.fall(i).height < 0.5)).toBe(true);
+    expect(cells.some((i) => river.fall(i).height > 1)).toBe(true);
+    for (const i of cells) {
+      expect(
+        Math.abs(river.sample(i * FALL_CELL - 0.00001).y - river.sample(i * FALL_CELL + 0.00001).y),
+      ).toBeLessThan(0.0001);
+      const a = river.bank(i * 3, 1),
+        b = river.bank(i * 3 + 0.01, 1);
+      expect(Math.abs(a.height - b.height)).toBeLessThan(0.01);
+    }
+    expect(cells.some((i) => river.bank(i * 3, 1).beach > 0.8)).toBe(true);
+    expect(cells.some((i) => river.bank(i * 3, 1).beach < 0.1)).toBe(true);
   });
   it("slows naturally after a drop without stopping on calm water", () => {
     const sim = new BoatSimulation(4, false);
@@ -39,7 +59,7 @@ describe("procedural paperboat stream", () => {
   });
   it("takes a real collision impulse and escapes an obstacle without teleporting", () => {
     const sim = new BoatSimulation(8);
-    const rock = sim.river.rocks(0)[0];
+    const rock = Array.from({ length: 10 }, (_, cell) => sim.river.rocks(cell)).flat()[0];
     sim.state.distance = rock.s - rock.radius - 1.25;
     sim.state.lateral = rock.lateral + 0.05;
     sim.state.speed = 3;

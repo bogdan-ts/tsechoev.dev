@@ -76,3 +76,11 @@ Remove solid white foam meshes at cascades. Use flowing, irregular water ribbons
 and soft surface foam at the foot instead of uniform bright stripes. Preserve
 waterfall geometry and physics. Show temporary measured render FPS, sampled over
 at least one wall-clock second, with explicit ready/paused states.
+
+## Landscape variety
+
+Decouple stone placement from cascades: some river cells have no obstacles, and
+stones may occur before or after a drop, with safe clearance. Mix small and full
+height cascades without uphill seams. Vary bank elevation on each side smoothly;
+occasional low sandy beaches have wider shoreline and sparse vegetation. Keep
+all geometry and planting aligned, with deterministic seeds and bounded memory.
