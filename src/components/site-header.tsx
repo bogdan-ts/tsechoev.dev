@@ -2,7 +2,7 @@ import { SiteTitle } from "./site-title";
 import { ThemeToggle } from "./theme-toggle";
 import Link from "next/link";
 
-export function SiteHeader({ version }: { version: "terminal" | "simple" }) {
+export function SiteHeader({ version }: { version: "terminal" | "simple" | "paperboat" }) {
   return (
     <header className="site-header">
       <SiteTitle />
