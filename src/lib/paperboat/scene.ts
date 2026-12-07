@@ -27,6 +27,9 @@ export class PaperboatScene {
   private frameId = 0;
   private lastFrame = 0;
   private slowFrames = 0;
+  private fpsFrames = 0;
+  private fpsElapsed = 0;
+  private readonly meter = document.createElement("output");
   private lastStats = -1;
   private disposed = false;
   private angle = 0.62;
@@ -64,6 +67,12 @@ export class PaperboatScene {
     canvas.tabIndex = 0;
     canvas.style.touchAction = "none";
     this.host.append(canvas);
+    this.meter.textContent = "FPS — · ready";
+    this.meter.setAttribute("aria-label", "Render frames per second");
+    this.meter.setAttribute("aria-live", "off");
+    this.meter.style.cssText =
+      "position:absolute;top:18px;right:18px;padding:5px 8px;background:#faf9efde;color:#233f37;font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none";
+    this.host.append(this.meter);
     this.scene.background = new THREE.Color("#a8c976");
     this.scene.add(new THREE.HemisphereLight("#fff4dc", "#536d31", 1.5));
     const sunlight = (this.sunlight = new THREE.DirectionalLight("#fff1d5", 2.8));
@@ -293,6 +302,15 @@ export class PaperboatScene {
     const elapsed = this.lastFrame ? (timestamp - this.lastFrame) / 1000 : 0;
     const dt = Math.min(0.5, elapsed);
     this.lastFrame = timestamp;
+    if (elapsed > 0) {
+      this.fpsFrames++;
+      this.fpsElapsed += elapsed;
+      if (this.fpsElapsed >= 1) {
+        this.meter.textContent = `FPS ${(this.fpsFrames / this.fpsElapsed).toFixed(0)}`;
+        this.fpsFrames = 0;
+        this.fpsElapsed = 0;
+      }
+    }
     this.slowFrames = elapsed > 0.055 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 1);
     if (this.slowFrames >= 6 && this.renderer.getPixelRatio() > 0.66) {
       this.renderer.setPixelRatio(Math.max(0.65, this.renderer.getPixelRatio() * 0.8));
@@ -318,6 +336,8 @@ export class PaperboatScene {
   };
   launch() {
     this.phase = "running";
+    this.meter.textContent = "FPS —";
+    this.fpsFrames = this.fpsElapsed = 0;
     this.lastFrame = 0;
     this.onPhase(this.phase);
     this.schedule();
@@ -325,6 +345,8 @@ export class PaperboatScene {
   togglePause() {
     if (this.phase === "ready") return;
     this.phase = this.phase === "running" ? "paused" : "running";
+    this.meter.textContent = this.phase === "paused" ? "FPS — · paused" : "FPS —";
+    this.fpsFrames = this.fpsElapsed = 0;
     cancelAnimationFrame(this.frameId);
     this.frameId = 0;
     this.lastFrame = 0;
@@ -345,6 +367,8 @@ export class PaperboatScene {
     this.shadowAnchor = -Infinity;
     this.simulation = new BoatSimulation(crypto.getRandomValues(new Uint32Array(1))[0]);
     this.phase = "ready";
+    this.meter.textContent = "FPS — · ready";
+    this.fpsFrames = this.fpsElapsed = 0;
     this.sound.level(0);
     this.onPhase(this.phase);
     this.syncChunks();
@@ -381,5 +405,6 @@ export class PaperboatScene {
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
+    this.meter.remove();
   }
 }

@@ -37,7 +37,9 @@ export function coastBudget() {
 export class River {
   constructor(public readonly seed: number) {}
   private head(cell: number) {
-    return -cell * 1.08 + (random(this.seed, cell, 53) - 0.5) * 0.2;
+    const pair = Math.floor(cell / 2);
+    const first = 0.25 + random(this.seed, pair, 53) * 0.94;
+    return -pair * 1.44 - (cell - pair * 2) * first;
   }
   fall(cell: number): Fall {
     const start = cell * FALL_CELL + 17 + random(this.seed, cell, 21) * 8;
@@ -70,8 +72,20 @@ export class River {
       b = this.sample(s + 0.05);
     return { x: (b.x - a.x) / 0.1, y: (b.y - a.y) / 0.1 };
   }
+  bank(s: number, side: number) {
+    const raw = noise(this.seed, s / 35 + side * 4.7, 140);
+    const beach = smooth(Math.max(0, Math.min(1, (raw - 0.48) / 0.25)));
+    return {
+      beach,
+      spread: 1 + beach * 2.8,
+      height: (0.5 + noise(this.seed, s / 49 + side * 3.2, 141) * 1.15) * (1 - beach * 0.73),
+    };
+  }
   rocks(cell: number): Stone[] {
-    const s = cell * FALL_CELL + 34 + random(this.seed, cell, 31) * 6;
+    if (random(this.seed, cell, 130) < 0.28) return [];
+    const s = cell * FALL_CELL + 6 + random(this.seed, cell, 131) * 32;
+    const fall = this.fall(cell);
+    if (s > fall.start - 3 && s < fall.end + 3) return [];
     return [
       {
         id: cell,

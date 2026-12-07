@@ -11,16 +11,17 @@ API, external asset, tracking, saved user state or server is involved. Query
 
 `river.ts` is a stateless seeded field. Each 44-unit cell has exactly one small
 waterfall. The start position varies by up to 8 units, so starts are at most
-52 units apart. Cell heads use a descending baseline plus bounded perturbation;
-the height of a drop is the difference of adjacent heads. This telescoping
-construction avoids an ever-growing table of accumulated elevations.
+52 units apart. Adjacent pairs have a fixed total descent of 1.44 units with
+random individual heights from 0.25 to 1.19. Computing the pair and its first drop
+keeps absolute heights continuous and constant-time without accumulated tables.
 
 Boat progress and lateral displacement run at a fixed 1/60 s step. Gravity uses
 the actual surface gradient, including the centerline metric. Relative drag
 relaxes speed toward a positive current, with continuous stronger water coupling
 for a slow hull. No minimum-speed clamp, recovery timer, teleport or emergency
 impulse exists. Calm-water coasting distance is integrated using the same drag
-law and checked against the maximum waterfall interval with a path-stretch margin.
+law and used as a reference for larger drops. Smaller drops can settle toward the
+positive current before the next cascade; no stopping is introduced.
 
 Rocks are the same seeded stones in rendering and collision detection. The boat
 uses an elongated capsule, not just a point. Contact resolves penetration and
@@ -55,7 +56,7 @@ leave the route and handle unavailable WebGL on desktop and mobile.
 
 ## Review and validation
 
-The full formatting/lint/typecheck/unit gate passed with 64 tests. The four
+The full formatting/lint/typecheck/unit gate passed with 65 tests. The four
 desktop/mobile WebGL scenarios passed, including a real touch gesture, waterfall
 passage and a readable no-WebGL state. Shader compiler console errors are part
 of the browser failure check; an early GLSL reserved-name mistake was caught and
@@ -96,3 +97,17 @@ exceeded its default five-second allowance. The trace showed Simple loading
 afterward; no route or shader error was reported. This assertion now allows
 30 seconds for software-WebGL queue flushing, still requires the actual Simple
 URL/heading and removal of the game canvas, and does not retry the click.
+
+## Varied river rhythm
+
+Drop heights now range from 0.25 to 1.19 units. Adjacent pairs total 1.44 units,
+so absolute water elevations are calculated in constant time without a growing
+prefix table. Water stays continuous and downhill across negative/positive cells.
+Small cascades may settle toward the positive current before the next drop; the
+old 0.86-height coasting reference is not a minimum-height guarantee. No stall
+rescue impulse or teleport was added.
+
+Stone candidates use independent salts, cover both sides of each drop in
+longitudinal position, and may be absent. Candidates overlapping cascades are
+omitted rather than moved downstream. Bank height and beach width use smooth
+seeded fields per side; normals, sand colors and plant positions share the field.
