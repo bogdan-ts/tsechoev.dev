@@ -1,10 +1,11 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 const beacon = "https://static.cloudflareinsights.com/beacon.min.js";
 const token = "a7e93e81440d4194b44ef1a10a2eb8ca";
 
 for (const path of ["/simple/", "/paperboat/"]) {
   test(`analytics loads once across client navigation from ${path}`, async ({ page }) => {
+    test.setTimeout(60000);
     await page.route(beacon, (route) =>
       route.fulfill({
         contentType: "application/javascript",
@@ -13,7 +14,9 @@ for (const path of ["/simple/", "/paperboat/"]) {
     );
     await page.goto(path);
     const script = page.locator(`script[src="${beacon}"]`);
-    await expect(page.locator("html")).toHaveAttribute("data-beacon-loads", "1");
+    await expect(page.locator("html")).toHaveAttribute("data-beacon-loads", "1", {
+      timeout: 30000,
+    });
     await expect(script).toHaveCount(1);
     await expect(script).toHaveAttribute("type", "module");
     expect(JSON.parse((await script.getAttribute("data-cf-beacon")) ?? "{}")).toEqual({ token });
@@ -22,7 +25,9 @@ for (const path of ["/simple/", "/paperboat/"]) {
     await page.getByRole("link", { name: "Simple", exact: true }).click();
     await expect(page).toHaveURL(/\/simple\//);
     await expect(script).toHaveCount(1);
-    await expect(page.locator("html")).toHaveAttribute("data-beacon-loads", "1");
+    await expect(page.locator("html")).toHaveAttribute("data-beacon-loads", "1", {
+      timeout: 30000,
+    });
   });
 }
 

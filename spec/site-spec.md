@@ -236,3 +236,8 @@ reference; document typography below it remains unchanged.
 - Do not require Cloudflare API credentials, move hosting/DNS, add a cookie banner or bypass visitors' analytics blockers.
 - A blocked/unavailable beacon must not prevent rendering or navigation.
 - Browser tests stub the external module: verify configuration, one execution across navigation, and graceful failure without sending real test analytics.
+
+## Rock contact accuracy
+
+- Rock contacts use the visible boat diamond and the convex footprint of the same normalized rock vertices, variant and rotation as rendering, in world coordinates.
+- A clear bow gap must not generate an impact; preserve deflection, dissipation and seeded long-run progress.

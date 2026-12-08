@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 test("portfolio discovery, command execution and keyboard controls", async ({ page }, testInfo) => {
   const errors: string[] = [];
