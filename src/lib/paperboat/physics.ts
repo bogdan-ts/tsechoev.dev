@@ -1,3 +1,4 @@
+import { stoneContact } from "./stone-contact";
 import { River, FALL_CELL, CURRENT, waterCoupling, GRAVITY, HULL_RADIUS } from "./river";
 export const FIXED_STEP = 1 / 60;
 export type BoatState = {
@@ -76,30 +77,22 @@ export class BoatSimulation {
     state.time += dt;
 
     for (const stone of stones) {
-      const along = Math.cos(state.heading),
-        acrossHeading = Math.sin(state.heading);
-      const closest = Math.max(
-        -0.65,
-        Math.min(
-          0.65,
-          (stone.s - state.distance) * along + (stone.lateral - state.lateral) * acrossHeading,
-        ),
-      );
-      const ds = state.distance + closest * along - stone.s,
-        dq = state.lateral + closest * acrossHeading - stone.lateral;
-      const radius = stone.radius + HULL_RADIUS;
-      const length = Math.hypot(ds, dq);
-      if (length >= radius) continue;
-      const ns = ds / Math.max(length, 0.00001),
-        nq = dq / Math.max(length, 0.00001);
-      state.distance += ns * (radius - length + 0.0001);
-      state.lateral += nq * (radius - length + 0.0001);
-      const approach = state.speed * ns + state.sideways * nq;
+      const contact = stoneContact(state, river, stone);
+      if (!contact) continue;
+      const { nx: ns, ny: nq, depth } = contact;
+      const t = river.tangent(state.distance);
+      let forward = state.speed / Math.hypot(1, t.x, t.y);
+      let across = state.sideways + t.x * forward;
+      const worldX = river.sample(state.distance).x + state.lateral + nq * (depth + 0.0001);
+      state.distance += ns * (depth + 0.0001);
+      state.lateral = worldX - river.sample(state.distance).x;
+      const approach = forward * ns + across * nq;
       if (approach < 0) {
-        state.speed -= 1.08 * approach * ns;
-        state.sideways -= 1.08 * approach * nq;
-        state.speed *= 0.84;
-        state.sideways *= 0.84;
+        forward = (forward - 1.08 * approach * ns) * 0.84;
+        across = (across - 1.08 * approach * nq) * 0.84;
+        const corrected = river.tangent(state.distance);
+        state.speed = forward * Math.hypot(1, corrected.x, corrected.y);
+        state.sideways = across - corrected.x * forward;
         state.angularVelocity += nq * approach * 0.7 + stone.side * 0.18;
         if (state.time - this.lastContact > 0.7) {
           state.collisions++;
