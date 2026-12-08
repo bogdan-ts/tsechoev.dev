@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { PaperboatScene, Phase } from "../../lib/paperboat/scene";
+import type { PaperboatScene, Phase, RaceView } from "../../lib/paperboat/scene";
 import styles from "./paperboat.module.css";
 
 type ViewPhase = Phase | "loading" | "error";
@@ -10,7 +10,12 @@ export function PaperboatExperience() {
   const [phase, setPhase] = useState<ViewPhase>("loading");
   const [error, setError] = useState("");
   const [sound, setSound] = useState(false);
+  const [track, setTrack] = useState("");
+  const [volume, setVolume] = useState(0.6);
+  const volumeRef = useRef(0.6);
+  const soundRequest = useRef(0);
   const [retry, setRetry] = useState(0);
+  const [race, setRace] = useState<RaceView>({ order: [0], gaps: [0], followed: null });
   useEffect(() => {
     let cancelled = false;
     const element = host.current;
@@ -27,11 +32,21 @@ export function PaperboatExperience() {
           element,
           setPhase,
           (message) => {
+            soundRequest.current++;
+            setSound(false);
             setError(message);
             setPhase("error");
           },
           seed,
+          setRace,
+          (message) => {
+            soundRequest.current++;
+            setError(message);
+            setSound(false);
+          },
+          setTrack,
         );
+        engine.current.setVolume(volumeRef.current);
         setPhase("ready");
       })
       .catch(() => {
@@ -47,11 +62,15 @@ export function PaperboatExperience() {
   }, [retry]);
 
   async function toggleSound() {
+    const request = ++soundRequest.current,
+      next = !sound;
+    setSound(next);
     try {
-      await engine.current?.setSound(!sound);
-      setSound(!sound);
-      setError("");
+      await engine.current?.setSound(next);
+      if (request === soundRequest.current) setError("");
     } catch {
+      if (request !== soundRequest.current) return;
+      setSound(false);
       setError("Sound could not start. Try the sound button again.");
     }
   }
@@ -71,6 +90,38 @@ export function PaperboatExperience() {
                 : "Follow the current."}
         </p>
       </div>
+      {active && race.order.length > 1 && (
+        <nav className={styles.race} aria-label="Boat race">
+          <button
+            type="button"
+            aria-label="Follow leader"
+            aria-pressed={race.followed === null}
+            onClick={() => engine.current?.followBoat(null)}
+          >
+            Auto
+          </button>
+          <ol>
+            {race.order.map((id, rank) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  aria-label={`Follow boat ${id + 1}`}
+                  aria-pressed={race.followed === id}
+                  onClick={() => engine.current?.followBoat(id)}
+                >
+                  <span
+                    className={styles.swatch}
+                    style={{ background: ["#f5efdd", "#a9d8e5", "#e9b5a3"][id] }}
+                    aria-hidden="true"
+                  />
+                  {rank + 1}. Boat {id + 1}{" "}
+                  <span>{rank === 0 ? "Leader" : `−${race.gaps[id].toFixed(1)} m`}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
       {phase === "error" && (
         <div className={styles.failure} role="alert">
           <p>{error}</p>
@@ -88,57 +139,86 @@ export function PaperboatExperience() {
       )}
       <div className={styles.controls}>
         <div className={styles.leftControls}>
-          <button
-            type="button"
-            disabled={phase === "loading" || phase === "error"}
-            aria-pressed={sound}
-            onClick={() => void toggleSound()}
-          >
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            >
-              <path d="m11 5-6 4H2v6h3l6 4z" />
-              {sound ? (
-                <>
-                  <path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" />
-                </>
-              ) : (
-                <path d="m16 9 5 6m0-6-5 6" />
-              )}
-            </svg>
-            {sound ? "Sound on" : "Sound off"}
-          </button>
           {active && (
             <button type="button" onClick={() => engine.current?.togglePause()}>
               {phase === "paused" ? "Resume" : "Pause"}
             </button>
           )}
+          <button
+            type="button"
+            disabled={phase === "loading" || phase === "error"}
+            onClick={() => engine.current?.newStream()}
+          >
+            New stream
+          </button>
         </div>
         {phase === "ready" && (
           <button type="button" className={styles.launch} onClick={() => engine.current?.launch()}>
             Launch boat <span aria-hidden="true">↗</span>
           </button>
         )}
-        {active && <span className={styles.hint}>Drag gently to look around</span>}
-        <button
-          type="button"
-          disabled={phase === "loading" || phase === "error"}
-          onClick={() => engine.current?.newStream()}
-        >
-          New stream
-        </button>
+        {active && (
+          <button
+            type="button"
+            className={styles.launch}
+            disabled={race.order.length >= 3}
+            onClick={() => engine.current?.addBoat()}
+          >
+            {race.order.length >= 3 ? "3 / 3 boats" : "Add boat"}
+          </button>
+        )}
       </div>
       {phase !== "error" && error && (
         <p className={styles.notice} role="alert">
           {error}
         </p>
       )}
+      <section className={styles.audioPlayer} aria-label="Background audio">
+        <p>{track || "Purrple Cat"}</p>
+        <div className={styles.audioControls}>
+          <button
+            type="button"
+            disabled={phase === "loading" || phase === "error"}
+            aria-label={sound ? "Pause audio" : "Play audio"}
+            onClick={() => void toggleSound()}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              {sound ? <path d="M6 4h4v16H6zm8 0h4v16h-4z" /> : <path d="m7 4 14 8-14 8z" />}
+            </svg>
+          </button>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            aria-label="Audio volume"
+            value={Math.round(volume * 100)}
+            onChange={(event) => {
+              const next = Number(event.target.value) / 100;
+              volumeRef.current = next;
+              setVolume(next);
+              engine.current?.setVolume(next);
+            }}
+          />
+        </div>
+        <div className={styles.credit}>
+          <span>
+            Music by{" "}
+            <a href="https://purrplecat.com/" target="_blank" rel="noreferrer">
+              Purrple Cat
+            </a>
+          </span>
+          <span>
+            <a href="https://lofi.radio/" target="_blank" rel="noreferrer">
+              lofi.radio
+            </a>{" "}
+            ·{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0
+            </a>
+          </span>
+        </div>
+      </section>
       <noscript>
         <p className={styles.failure}>
           Enable JavaScript to launch the boat. No account or download is needed.

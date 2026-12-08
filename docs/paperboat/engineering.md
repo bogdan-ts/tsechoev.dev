@@ -4,7 +4,8 @@
 
 `/paperboat/` is a static-exported Next route with the existing shared header.
 The client imports Three.js and the scene only when this route mounts. No service
-API, external asset, tracking, saved user state or server is involved. Query
+API, tracking, saved user state or server is involved in the core game.
+Optional Purrple Cat music streams from lofi.radio only after the audio player is enabled. Query
 `?seed=42` reproduces a stream; without a seed, each visit uses browser crypto.
 
 ## River and non-stalling motion
@@ -56,7 +57,7 @@ leave the route and handle unavailable WebGL on desktop and mobile.
 
 ## Review and validation
 
-The full formatting/lint/typecheck/unit gate passed with 65 tests. The four
+The full formatting/lint/typecheck/unit gate passed with 77 tests. The four
 desktop/mobile WebGL scenarios passed, including a real touch gesture, waterfall
 passage and a readable no-WebGL state. Shader compiler console errors are part
 of the browser failure check; an early GLSL reserved-name mistake was caught and
@@ -122,3 +123,63 @@ obstacles are at least 20 units apart; expected mean spacing is about 94 units.
 Rendering and collision lookup both use ROCK_CELL. A distribution regression
 covers 80 seeds × 160 cells and all eight waterfall-phase bins, sparse density,
 minimum spacing, deterministic replay and collision-query discoverability.
+
+## Three-boat races
+
+BoatRace owns at most three equal-mass BoatSimulation instances on the same
+seeded river. Its single 1/60-second accumulator advances all hulls before
+resolving pair contacts. The contact solver finds closest capsule-centerline
+points, separates penetration symmetrically and applies normal restitution
+(0.12), bounded tangential friction (0.08) and angular impulses with inertia 0.6.
+No color has a velocity multiplier; starting lanes vary by seed. The racing
+current is slower near banks and includes a spatially continuous lane-dependent
+eddy field. Existing solo BoatSimulation callers retain their old default flow.
+
+Adding a boat searches free lanes alongside the leader, then nearby upstream
+positions if necessary, rejecting hull/stone overlap. It inherits the local
+forward momentum and race time, not an arbitrary speed advantage. Pause stops the
+shared accumulator. The ranking is current downstream progress, not a finish
+line or an unfair elapsed-time score for late arrivals.
+
+The scene allocates three small visual slots once; inactive slots are hidden.
+Each slot has a hull and wake buffer; contact shadows share geometry/material.
+New stream reuses slots and resets the race to one. Geometry/material ownership
+is explicit at teardown. Eight river chunks remain centered on the followed
+racer. The camera follows the leader automatically or a selected boat; distant
+racers outside loaded terrain are hidden, never moved forward to catch up.
+
+Tests cover capacity, safe late entry, fixed-step determinism, linear momentum
+and dissipative rotational contact energy, long three-boat journeys and actual
+leader changes. Browser tests add while paused, enforce the three-boat cap,
+freeze/resume the fleet, select a camera target and reset back to one boat.
+This is a reduced stream-surface/capsule model, not full buoyancy or CFD.
+
+## Purrple Cat audio
+
+One audio Play/Pause control enables the ten Bloom tracks and a quiet stream together.
+The playlist streams directly from `https://lofi.radio/songs/<title>.mp3`; no
+music binaries are stored in the repository. This matches the station’s
+track-based playback, not a purported Icecast/live-stream endpoint. The album
+page https://purrplecat.itch.io/bloom explicitly licenses all ten tracks under
+CC BY 4.0 for games. Artist, station/source and license links are visible.
+No local edits or transcoding are shipped. No media element/source request is
+created before opt-in. Tracks shuffle without repetition until the deck ends.
+Game pause/visibility stops only the simulation; audio has its own control.
+Teardown releases the media URL and
+AudioContext. Async generation guards ignore superseded playback promises.
+Stream gain is 8% of its old value (about −22 dB); impact gain is 0.006 rather
+than 0.055. Low-pass cutoff falls from 2300 Hz to 1300 Hz.
+
+Audio independence update: game pause/visibility no longer calls the player.
+Only its own Play/Pause controls the combined soundtrack; pause preserves the
+media URL/time. The master scales music (0.4 × volume) and the quiet stream.
+Default master is 0.6. Renderer errors stop audio; ordinary music errors remain
+recoverable without failing the 3D scene. Credits sit below the player.
+
+Final race/audio validation: independent finish review returned ship, including
+the final lower-left Pause/New stream grouping. Fleet E2E and audio-player E2E
+passed on desktop/mobile. The latter uses a controlled existing MP3 fixture for
+repeatability; a separate full-app check streamed real lofi.radio tracks and
+played through race pause on both viewports without browser errors. No new
+music binaries are committed. Final screenshot controls gap: 8px desktop, 2px
+mobile, no horizontal overflow.

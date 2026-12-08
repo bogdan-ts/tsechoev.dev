@@ -94,3 +94,159 @@ test("WebGL failure preserves navigation and gives a readable retry", async ({ p
   await expect(page.getByRole("button", { name: "Reload stream" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Terminal", exact: true })).toBeVisible();
 });
+
+test("three boats race, share pause, can be followed and reset", async ({ page }, testInfo) => {
+  test.setTimeout(180000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/paperboat/?seed=8");
+  const canvas = page.locator("main canvas");
+  await expect(page.getByRole("button", { name: "Launch boat" })).toBeVisible({ timeout: 30000 });
+  await expect(canvas).toHaveAttribute("data-boats", "1");
+  await page.getByRole("button", { name: "Launch boat" }).click();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.getByRole("button", { name: "Add boat", exact: true }).click();
+  await page.getByRole("button", { name: "Add boat", exact: true }).click();
+  await expect(canvas).toHaveAttribute("data-boats", "3");
+  await expect(page.getByRole("button", { name: "3 / 3 boats" })).toBeDisabled();
+  const pauseBox = await page.getByRole("button", { name: "Resume", exact: true }).boundingBox();
+  const resetBox = await page
+    .getByRole("button", { name: "New stream", exact: true })
+    .boundingBox();
+  if (!pauseBox || !resetBox) throw new Error("Missing race controls");
+  expect(Math.abs(pauseBox.y - resetBox.y)).toBeLessThan(3);
+  expect(resetBox.x - (pauseBox.x + pauseBox.width)).toBeLessThan(20);
+  const paused = await canvas.getAttribute("data-racers");
+  await page.waitForTimeout(500);
+  expect(await canvas.getAttribute("data-racers")).toBe(paused);
+  await page.getByRole("button", { name: "Follow boat 3", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Follow boat 3", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Follow leader", exact: true }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath("paperboat-three-boats.png"), timeout: 90000 });
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect.poll(() => canvas.getAttribute("data-racers"), { timeout: 20000 }).not.toBe(paused);
+  await page.getByRole("button", { name: "New stream", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Launch boat" })).toBeVisible();
+  await expect(canvas).toHaveAttribute("data-boats", "1");
+  await expect(page.getByRole("navigation", { name: "Boat race" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("audio player mixes a quiet stream, stays independent of race pause and controls volume", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(180000);
+  let requests = 0;
+  await page.route("https://lofi.radio/songs/*.mp3", async (route) => {
+    requests++;
+    await route.fulfill({ path: "public/audio/intro.mp3", contentType: "audio/mpeg" });
+  });
+  await page.addInitScript(() => {
+    const host = window as Window & { radio?: HTMLMediaElement; waterGains?: number[] };
+    host.waterGains = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.src.startsWith("https://lofi.radio/")) host.radio = this;
+      return play.call(this);
+    };
+    const target = AudioParam.prototype.setTargetAtTime;
+    AudioParam.prototype.setTargetAtTime = function (value, start, constant) {
+      host.waterGains?.push(value);
+      return target.call(this, value, start, constant);
+    };
+  });
+  await page.goto("/paperboat/?seed=8");
+  await expect(page.getByRole("button", { name: "Launch boat" })).toBeVisible({ timeout: 30000 });
+  expect(requests).toBe(0);
+  await page.getByRole("button", { name: "Play audio", exact: true }).click();
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () => (window as Window & { radio?: HTMLMediaElement }).radio?.currentTime ?? 0,
+        ),
+      { timeout: 30000 },
+    )
+    .toBeGreaterThan(0.1);
+  expect(requests).toBeGreaterThan(0);
+  const gains = await page.evaluate(
+    () => (window as Window & { waterGains?: number[] }).waterGains ?? [],
+  );
+  expect(gains.some((value) => value > 0)).toBe(true);
+  expect(Math.max(...gains)).toBeLessThanOrEqual(0.021);
+  await page.getByRole("button", { name: "Launch boat" }).click();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as Window & { radio?: HTMLMediaElement }).radio?.paused),
+    )
+    .toBe(false);
+  await page.getByRole("button", { name: "Add boat", exact: true }).click();
+  await page.getByRole("button", { name: "Add boat", exact: true }).click();
+  await page.screenshot({ path: testInfo.outputPath("paperboat-race-audio.png"), timeout: 90000 });
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as Window & { radio?: HTMLMediaElement }).radio?.paused),
+    )
+    .toBe(false);
+  await page.getByRole("slider", { name: "Audio volume" }).focus();
+  await page.getByRole("slider", { name: "Audio volume" }).press("Home");
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as Window & { radio?: HTMLMediaElement }).radio?.volume),
+    )
+    .toBe(0);
+  await page.getByRole("slider", { name: "Audio volume" }).press("End");
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as Window & { radio?: HTMLMediaElement }).radio?.volume),
+    )
+    .toBe(0.4);
+  const source = await page.evaluate(
+    () => (window as Window & { radio?: HTMLMediaElement }).radio?.src,
+  );
+  await page.getByRole("button", { name: "Pause audio", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as Window & { radio?: HTMLMediaElement }).radio?.paused),
+    )
+    .toBe(true);
+  const pausedTime = await page.evaluate(
+    () => (window as Window & { radio?: HTMLMediaElement }).radio?.currentTime ?? 0,
+  );
+  await page.waitForTimeout(300);
+  expect(
+    await page.evaluate(
+      () => (window as Window & { radio?: HTMLMediaElement }).radio?.currentTime ?? 0,
+    ),
+  ).toBeCloseTo(pausedTime, 1);
+  await page.getByRole("button", { name: "Play audio", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as Window & { radio?: HTMLMediaElement }).radio?.paused),
+    )
+    .toBe(false);
+  expect(
+    await page.evaluate(() => (window as Window & { radio?: HTMLMediaElement }).radio?.src),
+  ).toBe(source);
+  await page.getByRole("link", { name: "Simple", exact: true }).click();
+  await expect(page).toHaveURL(/\/simple\//, { timeout: 30000 });
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (window as Window & { radio?: HTMLMediaElement }).radio?.getAttribute("src") ?? null,
+        ),
+      { timeout: 30000 },
+    )
+    .toBe(null);
+});

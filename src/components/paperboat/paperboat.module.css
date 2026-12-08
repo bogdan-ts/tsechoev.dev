@@ -42,9 +42,9 @@
   position: absolute;
   inset: auto 0 0;
   padding: 48px 24px 20px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
   gap: 16px;
   background: linear-gradient(transparent, #dce5ceeb);
   pointer-events: none;
@@ -114,9 +114,11 @@
 }
 .notice {
   position: absolute;
-  bottom: 86px;
+  bottom: 206px;
   left: 24px;
-  right: 24px;
+  max-width: min(440px, calc(100% - 48px));
+  background: #f7f3e5;
+  padding: 8px;
   font-size: 11px;
 }
 @media (max-width: 600px) {
@@ -149,5 +151,134 @@
   }
   .hint {
     display: none;
+  }
+}
+
+.race {
+  position: absolute;
+  top: 112px;
+  left: 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 10px;
+}
+.race ol {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.race button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  background: #f7f3e5e8;
+  border: 0;
+  color: #233f37;
+  padding: 6px 9px;
+  font: inherit;
+  max-width: 96px;
+}
+.race button[aria-pressed="true"] {
+  outline: 1px solid #526c50;
+  outline-offset: -1px;
+}
+.race button:focus-visible {
+  outline: 2px solid #233f37;
+  outline-offset: 2px;
+}
+.race button span:last-child:not(.swatch) {
+  flex-basis: 100%;
+  font-size: 9px;
+}
+.swatch {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border: 1px solid #526c50;
+}
+@media (max-width: 600px) {
+  .race {
+    top: 106px;
+    left: 12px;
+    right: 12px;
+    font-size: 9px;
+  }
+  .race button {
+    padding: 5px 7px;
+    max-width: 85px;
+  }
+}
+
+.controls .launch:disabled {
+  cursor: default;
+}
+
+.audioPlayer {
+  position: absolute;
+  bottom: 82px;
+  right: 24px;
+  width: 180px;
+  padding: 8px 10px;
+  background: #f7f3e5e8;
+  color: #233f37;
+}
+.audioPlayer p {
+  margin: 0 0 2px;
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.audioControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.audioControls button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.audioControls button:focus-visible {
+  outline: 2px solid #233f37;
+  outline-offset: 1px;
+}
+.audioControls button:disabled {
+  opacity: 0.5;
+}
+.audioControls input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  accent-color: #284c3c;
+}
+.credit {
+  display: grid;
+  gap: 2px;
+  font-size: 8px;
+  line-height: 1.45;
+}
+.credit a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .audioPlayer {
+    right: 12px;
+    width: 156px;
+    bottom: 82px;
+  }
+  .audioPlayer p {
+    font-size: 9px;
   }
 }

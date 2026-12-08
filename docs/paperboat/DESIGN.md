@@ -45,7 +45,7 @@ A nine-sample screen-space tilt-shift pass softly blurs the distant upper/lower
 edges while the boat's central area stays sharp. DOM controls are not blurred.
 
 Reduced motion disables automatic orbit and decorative hull motion. Pause stops
-simulation, water, camera and audio. No sound plays before explicit activation.
+simulation, water animation and camera, but not the independent audio player. No sound plays before explicit activation.
 Mouse/touch dragging and arrow keys rotate the view; Space pauses a focused canvas.
 
 ## Rendering budget
@@ -65,3 +65,25 @@ Bank profiles now range from low sandy shores to higher grassy shelves, with
 independent left/right transitions. Warm sand blends into grass and vegetation
 is moved inland on wide beaches. Waterfall heights and obstacle-free stretches
 vary to break the repeated cascade–stone rhythm.
+
+## Childhood races
+
+Three paper colors identify ivory, blue and coral hulls. After launching the
+first boat, the central control becomes Add boat and then a disabled 3 / 3 boats
+limit. With multiple boats a compact upper-left strip shows running order,
+leader/gaps and camera selection. Auto follows the leader; selecting a colored
+boat follows that hull without affecting its physics. The panel is absent for
+solo play. The river, fixed orbit gestures and quiet presentation are retained;
+no timer, score, steering or catch-up animation is added.
+
+One audio player mixes Purrple Cat music and a very quiet stream. A small
+credit near the lower-right controls shows the current title, author, station
+and CC BY 4.0 links; no second music toggle or autoplay is introduced.
+
+Latest audio layout: the combined player is separate from the game pause controls,
+near the lower right. It has a 44px Play/Pause target, master volume range and
+current title. Music by/source/license credit is smaller (8px) directly below.
+Pausing the game does not silence the player.
+
+New stream is grouped with Pause/Resume at the lower left. Launch/Add boat stays
+centered independently; the audio player remains separate at the lower right.

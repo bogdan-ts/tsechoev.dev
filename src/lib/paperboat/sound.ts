@@ -3,6 +3,12 @@ export class StreamSound {
   private gain: GainNode | null = null;
   private source: AudioBufferSourceNode | null = null;
   private enabled = false;
+  private volume = 0.6;
+  private amount = 0;
+  setVolume(value: number) {
+    this.volume = Math.max(0, Math.min(1, value));
+    this.level(this.amount);
+  }
   async enable(value: boolean) {
     this.enabled = value;
     if (!value) {
@@ -21,7 +27,7 @@ export class StreamSound {
       }
       const filter = context.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.value = 2300;
+      filter.frequency.value = 1300;
       this.gain = context.createGain();
       this.gain.gain.value = 0;
       this.source = context.createBufferSource();
@@ -33,19 +39,24 @@ export class StreamSound {
     await this.context.resume();
   }
   level(amount: number) {
+    this.amount = amount;
     if (this.context && this.gain)
-      this.gain.gain.setTargetAtTime(this.enabled ? amount : 0, this.context.currentTime, 0.35);
+      this.gain.gain.setTargetAtTime(
+        this.enabled ? amount * 0.08 * this.volume : 0,
+        this.context.currentTime,
+        0.35,
+      );
   }
   impact() {
-    if (!this.context || !this.enabled) return;
+    if (!this.context || !this.enabled || this.volume === 0) return;
     const context = this.context,
       oscillator = context.createOscillator(),
       gain = context.createGain();
     oscillator.type = "sine";
     oscillator.frequency.setValueAtTime(190, context.currentTime);
     oscillator.frequency.exponentialRampToValueAtTime(65, context.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.055, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.16);
+    gain.gain.setValueAtTime(0.006 * this.volume, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001 * this.volume, context.currentTime + 0.16);
     oscillator.connect(gain).connect(context.destination);
     oscillator.start();
     oscillator.stop(context.currentTime + 0.18);
