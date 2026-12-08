@@ -80,12 +80,12 @@
   gap: 8px;
 }
 .controls .launch {
-  background: #f7f3e5;
-  border: 1px solid #526c50;
+  background: none;
+  border: 0;
   padding: 0 22px;
   min-height: 48px;
   font-size: 12px;
-  border-radius: 3px;
+  border-radius: 0;
 }
 .hint {
   color: #385446;
@@ -109,6 +109,7 @@
   min-height: 44px;
   background: none;
   border: 1px solid #526c50;
+
   color: inherit;
   padding: 0 16px;
 }
@@ -177,7 +178,7 @@
   justify-content: center;
   gap: 5px;
   min-height: 44px;
-  background: #f7f3e5e8;
+  background: transparent;
   border: 0;
   color: #233f37;
   padding: 6px 9px;
@@ -185,8 +186,8 @@
   max-width: 96px;
 }
 .race button[aria-pressed="true"] {
-  outline: 1px solid #526c50;
-  outline-offset: -1px;
+  text-decoration: underline;
+  text-underline-offset: 6px;
 }
 .race button:focus-visible {
   outline: 2px solid #233f37;
@@ -197,8 +198,9 @@
   font-size: 9px;
 }
 .swatch {
-  width: 10px;
-  height: 10px;
+  clip-path: polygon(0 0, 50% 30%, 100% 0, 78% 100%, 22% 100%);
+  width: 12px;
+  height: 8px;
   flex-shrink: 0;
   border: 1px solid #526c50;
 }
@@ -224,8 +226,8 @@
   bottom: 82px;
   right: 24px;
   width: 180px;
-  padding: 8px 10px;
-  background: #f7f3e5e8;
+  padding: 0;
+  background: transparent;
   color: #233f37;
 }
 .audioPlayer p {
@@ -280,5 +282,82 @@
   }
   .audioPlayer p {
     font-size: 9px;
+  }
+}
+
+.controls svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.controls .launch {
+  gap: 10px;
+  font-size: 12px;
+}
+.race {
+  gap: 8px;
+  text-shadow: 0 1px 5px #f7f3e5;
+}
+.race ol {
+  gap: 8px;
+}
+.race button {
+  padding: 4px 6px;
+}
+.race button:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.audioPlayer {
+  text-shadow: 0 1px 5px #f7f3e5;
+}
+.audioControls input {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.audioControls input::-webkit-slider-runnable-track {
+  height: 2px;
+  background: #385446;
+}
+.audioControls input::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #233f37;
+}
+.audioControls input::-moz-range-track {
+  height: 2px;
+  background: #385446;
+}
+.audioControls input::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: #233f37;
+}
+.audioControls input:focus-visible {
+  outline: 2px solid #233f37;
+  outline-offset: 2px;
+}
+@media (min-width: 800px) {
+  .audioPlayer {
+    bottom: 24px;
+    right: 32px;
+  }
+  .controls {
+    padding-bottom: 28px;
+    padding-top: 100px;
+  }
+}
+@media (max-width: 600px) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .leftControls button {
+    white-space: nowrap;
   }
 }

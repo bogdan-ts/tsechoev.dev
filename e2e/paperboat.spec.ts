@@ -250,3 +250,33 @@ test("audio player mixes a quiet stream, stays independent of race pause and con
     )
     .toBe(null);
 });
+
+test("boat follow glides on pause without advancing the race", async ({ page }) => {
+  test.setTimeout(180000);
+  await page.goto("/paperboat/?seed=8");
+  await page.getByRole("button", { name: "Launch boat" }).click({ timeout: 30000 });
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.getByRole("button", { name: "Add boat", exact: true }).click();
+  const canvas = page.locator("main canvas");
+  const racers = await canvas.getAttribute("data-racers");
+  const before = Number(await canvas.getAttribute("data-view-lateral"));
+  await page.getByRole("button", { name: "Follow boat 2", exact: true }).click();
+  await expect
+    .poll(async () => Math.abs(Number(await canvas.getAttribute("data-view-lateral")) - before), {
+      timeout: 20000,
+    })
+    .toBeGreaterThan(0.05);
+  await page.waitForTimeout(1500);
+  expect(await canvas.getAttribute("data-racers")).toBe(racers);
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error("Missing river canvas");
+  const angle = Number(await canvas.getAttribute("data-orbit"));
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) {
+    await page.mouse.move(box.x + box.width / 2 + i * 12, box.y + box.height / 2);
+    await page.waitForTimeout(30);
+  }
+  await page.mouse.up();
+  expect(Math.abs(Number(await canvas.getAttribute("data-orbit")) - angle)).toBeGreaterThan(0.15);
+});

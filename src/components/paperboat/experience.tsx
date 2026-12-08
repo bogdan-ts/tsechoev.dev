@@ -3,6 +3,28 @@ import { useEffect, useRef, useState } from "react";
 import type { PaperboatScene, Phase, RaceView } from "../../lib/paperboat/scene";
 import styles from "./paperboat.module.css";
 
+function HudIcon({ kind }: { kind: "pause" | "play" | "reset" | "boat" }) {
+  const paths = {
+    pause: "M8 5v14M16 5v14",
+    play: "m8 5 11 7-11 7Z",
+    reset: "M4 10a8 8 0 1 1 1 8M4 4v6h6",
+    boat: "m3 13 4 7h10l4-7H3Zm9 0V3l6 8M12 5l-6 6",
+  };
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={paths[kind]} />
+    </svg>
+  );
+}
+
 type ViewPhase = Phase | "loading" | "error";
 export function PaperboatExperience() {
   const host = useRef<HTMLDivElement>(null);
@@ -141,6 +163,7 @@ export function PaperboatExperience() {
         <div className={styles.leftControls}>
           {active && (
             <button type="button" onClick={() => engine.current?.togglePause()}>
+              <HudIcon kind={phase === "paused" ? "play" : "pause"} />
               {phase === "paused" ? "Resume" : "Pause"}
             </button>
           )}
@@ -149,12 +172,13 @@ export function PaperboatExperience() {
             disabled={phase === "loading" || phase === "error"}
             onClick={() => engine.current?.newStream()}
           >
+            <HudIcon kind="reset" />
             New stream
           </button>
         </div>
         {phase === "ready" && (
           <button type="button" className={styles.launch} onClick={() => engine.current?.launch()}>
-            Launch boat <span aria-hidden="true">↗</span>
+            <HudIcon kind="boat" /> Launch boat
           </button>
         )}
         {active && (
@@ -164,6 +188,7 @@ export function PaperboatExperience() {
             disabled={race.order.length >= 3}
             onClick={() => engine.current?.addBoat()}
           >
+            <HudIcon kind="boat" />
             {race.order.length >= 3 ? "3 / 3 boats" : "Add boat"}
           </button>
         )}
