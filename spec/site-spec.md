@@ -221,3 +221,10 @@ reference; document typography below it remains unchanged.
 - Auto camera keeps its current target through sub-0.75m lead changes; the race leaderboard still reports the actual order. A clear overtake changes the camera target.
 - Manual selection, pause, reset and reduced-motion behavior remain available.
 - Side-by-side near-parallel contacts apply impulses at the shared contact patch midpoint, rather than an arbitrary capsule endpoint. Symmetric compression must not create alternating end-point torque; contact energy and render-rate determinism remain tested.
+
+## Visible hull contacts — December 8, 2026
+
+- Boat contact volumes enclose the visible paper hull, not only its narrower waterline.
+- Resolve fleet contacts in the same world-space position and orientation as the rendered boats, including river bends; convert corrected positions/velocities back to river coordinates.
+- Three-boat piles converge without leaving visible intersections. Preserve smooth rendering, deterministic stepping and the symmetric-contact torque regression.
+- Regression checks compare independently projected visible hull polygons throughout multi-seed races at interpolated render times.
