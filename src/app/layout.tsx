@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { SITE_URL, siteMetadata } from "../lib/site-metadata";
@@ -49,7 +50,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Script
+          id="cloudflare-web-analytics"
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          strategy="afterInteractive"
+          data-cf-beacon='{"token":"a7e93e81440d4194b44ef1a10a2eb8ca"}'
+        />
+      </body>
     </html>
   );
 }
