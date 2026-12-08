@@ -192,6 +192,42 @@ export class BoatRace {
       time: previous.time + (current.time - previous.time) * alpha,
     };
   }
+  private resolveFleetContacts() {
+    if (this.boats.length < 2) return;
+    const river = this.boats[0].river;
+    // Rendering places boats at (s, river.x(s) + lateral), with their heading
+    // measured relative to the river tangent. Capsules must use that same frame.
+    const world = this.boats.map(({ state }) => {
+      const tangent = river.tangent(state.distance);
+      const metric = Math.hypot(1, tangent.x, tangent.y);
+      const forward = state.speed / metric;
+      return {
+        ...state,
+        lateral: river.sample(state.distance).x + state.lateral,
+        heading: Math.atan(tangent.x) + state.heading,
+        speed: forward,
+        sideways: state.sideways + tangent.x * forward,
+      };
+    });
+    // Pair corrections can push a middle boat into its other neighbour.
+    for (let pass = 0; pass < 12; pass++) {
+      let contact = false;
+      for (let i = 0; i < world.length; i++)
+        for (let j = i + 1; j < world.length; j++)
+          contact = resolveBoatContact(world[i], world[j]) || contact;
+      if (!contact) break;
+    }
+    for (let id = 0; id < world.length; id++) {
+      const solved = world[id],
+        state = this.boats[id].state;
+      const tangent = river.tangent(solved.distance);
+      state.distance = solved.distance;
+      state.lateral = solved.lateral - river.sample(solved.distance).x;
+      state.speed = solved.speed * Math.hypot(1, tangent.x, tangent.y);
+      state.sideways = solved.sideways - tangent.x * solved.speed;
+      state.angularVelocity = solved.angularVelocity;
+    }
+  }
   advance(delta: number) {
     this.accumulator += Math.max(0, delta);
     while (this.accumulator + 1e-10 >= FIXED_STEP) {
@@ -199,11 +235,7 @@ export class BoatRace {
         Object.assign(this.previous[id], this.boats[id].state);
         this.boats[id].step(FIXED_STEP);
       }
-      // A few symmetric solver passes separate multi-hull contacts without a rescue force.
-      for (let pass = 0; pass < 3; pass++)
-        for (let i = 0; i < this.boats.length; i++)
-          for (let j = i + 1; j < this.boats.length; j++)
-            resolveBoatContact(this.boats[i].state, this.boats[j].state);
+      this.resolveFleetContacts();
       this.accumulator -= FIXED_STEP;
     }
   }

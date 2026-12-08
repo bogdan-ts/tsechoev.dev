@@ -4,7 +4,8 @@ export const MAX_FALL_GAP = 52;
 export const CURRENT = 0.72;
 export const DRAG = 0.045;
 export const GRAVITY = 9.81;
-export const HULL_RADIUS = 0.5;
+// Enclose the visible paper sides (0.61m), including their gentle roll.
+export const HULL_RADIUS = 0.64;
 export type Stone = { id: number; s: number; lateral: number; radius: number; side: number };
 export type Fall = { start: number; end: number; height: number };
 
