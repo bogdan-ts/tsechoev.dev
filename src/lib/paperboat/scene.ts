@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { writeWake } from "./wake";
 import { BoatRace } from "./race";
 import { createPaperBoat } from "./boat";
 import { Landscape, CHUNK_COUNT, CHUNK_LENGTH, type RiverChunk } from "./landscape";
@@ -49,10 +50,12 @@ export class PaperboatScene {
   private angle = 0.62;
   private orbitVelocity = 0;
   private dragging = false;
+  private pointerId: number | null = null;
   private pointerX = 0;
   private pointerTime = 0;
   private readonly disposers: Array<() => void> = [];
   private readonly wake: THREE.LineSegments;
+  private readonly wakeSamples = new Float64Array(75);
   private readonly wakePositions = new Float32Array(2 * 24 * 2 * 3);
 
   constructor(
@@ -150,6 +153,8 @@ export class PaperboatScene {
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
     this.listen(canvas, "pointerdown", (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0 || this.pointerId !== null) return;
+      this.pointerId = event.pointerId;
       this.dragging = true;
       this.pointerX = event.clientX;
       this.pointerTime = event.timeStamp;
@@ -157,7 +162,7 @@ export class PaperboatScene {
       canvas.setPointerCapture(event.pointerId);
     });
     this.listen(canvas, "pointermove", (event: PointerEvent) => {
-      if (!this.dragging) return;
+      if (!this.dragging || event.pointerId !== this.pointerId) return;
       const delta = Math.max(-35, Math.min(35, event.clientX - this.pointerX));
       this.pointerX = event.clientX;
       const elapsed = Math.max(
@@ -171,7 +176,9 @@ export class PaperboatScene {
       this.updateCamera();
       if (this.phase !== "running") this.render();
     });
-    const release = () => {
+    const release = (event: PointerEvent) => {
+      if (event.pointerId !== this.pointerId) return;
+      this.pointerId = null;
       this.dragging = false;
     };
     this.listen(canvas, "pointerup", release);
@@ -301,17 +308,16 @@ export class PaperboatScene {
       );
       visual.shadow.position.set(x, y + 0.012, z);
       visual.shadow.rotation.z = visual.boat.rotation.y;
-      let vertex = 0;
-      for (const side of [-1, 1])
-        for (let i = 0; i < 24; i++)
-          for (const edge of [0, 1]) {
-            const behind = 0.75 + (i + edge) * 0.17,
-              p = river.sample(boatState.distance - behind);
-            visual.positions[vertex++] =
-              p.x + boatState.lateral - originX + side * (0.18 + behind * 0.16);
-            visual.positions[vertex++] = p.y - originY + 0.017;
-            visual.positions[vertex++] = this.viewDistance - boatState.distance + behind;
-          }
+      writeWake(
+        river,
+        boatState.distance,
+        boatState.lateral,
+        originX,
+        originY,
+        this.viewDistance,
+        visual.positions,
+        this.wakeSamples,
+      );
       visual.wake.geometry.attributes.position.needsUpdate = true;
     }
     this.landscape.waterMaterial.uniforms.uTime.value = state.time;
@@ -521,6 +527,7 @@ export class PaperboatScene {
     this.paperShadow.geometry.dispose();
     (this.paperShadow.material as THREE.Material).dispose();
     this.shadowTexture.dispose();
+    this.sunlight.shadow.dispose();
     this.finish.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
