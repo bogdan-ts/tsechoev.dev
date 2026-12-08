@@ -84,3 +84,11 @@ stones may occur before or after a drop, with safe clearance. Mix small and full
 height cascades without uphill seams. Vary bank elevation on each side smoothly;
 occasional low sandy beaches have wider shoreline and sparse vegetation. Keep
 all geometry and planting aligned, with deterministic seeds and bounded memory.
+
+## Independent obstacle cadence
+
+Obstacles must use a spatial grid independent of waterfall cells, no fall-based
+spawn positioning, rejection or relocation. Keep rare obstacles, a 20-unit
+minimum longitudinal gap, and seeded bounded-memory lookup. Rendering and
+collision queries must use the same obstacle grid. Verify phase distribution
+across waterfall cells statistically, not only a few before/after examples.

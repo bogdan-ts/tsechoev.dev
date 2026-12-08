@@ -111,3 +111,14 @@ Stone candidates use independent salts, cover both sides of each drop in
 longitudinal position, and may be absent. Candidates overlapping cascades are
 omitted rather than moved downstream. Bank height and beach width use smooth
 seeded fields per side; normals, sand colors and plant positions share the field.
+
+## Independent obstacle cadence fix
+
+Obstacles now use their own 61-unit spatial grid, coprime to the 44-unit fall
+grid. Each obstacle cell has a 65% spawn probability and a uniformly jittered
+position with ten-unit margins. No waterfall query is involved in obstacle
+generation: stones may lie on any river phase, including cascades. Neighboring
+obstacles are at least 20 units apart; expected mean spacing is about 94 units.
+Rendering and collision lookup both use ROCK_CELL. A distribution regression
+covers 80 seeds × 160 cells and all eight waterfall-phase bins, sparse density,
+minimum spacing, deterministic replay and collision-query discoverability.

@@ -1,4 +1,5 @@
 export const FALL_CELL = 44;
+export const ROCK_CELL = 61;
 export const MAX_FALL_GAP = 52;
 export const CURRENT = 0.72;
 export const DRAG = 0.045;
@@ -82,10 +83,8 @@ export class River {
     };
   }
   rocks(cell: number): Stone[] {
-    if (random(this.seed, cell, 130) < 0.28) return [];
-    const s = cell * FALL_CELL + 6 + random(this.seed, cell, 131) * 32;
-    const fall = this.fall(cell);
-    if (s > fall.start - 3 && s < fall.end + 3) return [];
+    if (random(this.seed, cell, 230) < 0.35) return [];
+    const s = cell * ROCK_CELL + 10 + random(this.seed, cell, 231) * (ROCK_CELL - 20);
     return [
       {
         id: cell,
@@ -97,7 +96,7 @@ export class River {
     ];
   }
   nearbyRocks(s: number): Stone[] {
-    const cell = Math.floor(s / FALL_CELL);
+    const cell = Math.floor(s / ROCK_CELL);
     return [...this.rocks(cell - 1), ...this.rocks(cell), ...this.rocks(cell + 1)];
   }
 }
