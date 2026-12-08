@@ -66,6 +66,23 @@ export function resolveBoatContact(a: BoatState, b: BoatState) {
   a.lateral += ny * correction;
   b.distance -= nx * correction;
   b.lateral -= ny * correction;
+  // A nearly parallel pair has a contact patch, not a single arbitrary end.
+  // Keep the true closest-point normal/depth, but apply its impulse at the
+  // overlap midpoint so tiny heading changes cannot flip the torque end to end.
+  if (Math.abs(cross) < 1.69 * 0.1) {
+    const ux = da[0] / 1.3,
+      uy = da[1] / 1.3;
+    const start = (pb[0] - pa[0] - da[0] / 2) * ux + (pb[1] - pa[1] - da[1] / 2) * uy;
+    const end = start + db[0] * ux + db[1] * uy;
+    const lo = Math.max(-0.65, Math.min(start, end));
+    const hi = Math.min(0.65, Math.max(start, end));
+    if (hi > lo) {
+      ta = ((lo + hi) / 2 + 0.65) / 1.3;
+      const x = pa[0] + ta * da[0],
+        y = pa[1] + ta * da[1];
+      tb = clamp(((x - pb[0]) * db[0] + (y - pb[1]) * db[1]) / 1.69);
+    }
+  }
   const inertia = 0.6;
   const ax = (ta - 0.5) * da[0] - nx * HULL_RADIUS,
     ay = (ta - 0.5) * da[1] - ny * HULL_RADIUS;
@@ -110,9 +127,11 @@ export function resolveBoatContact(a: BoatState, b: BoatState) {
 export class BoatRace {
   readonly boats: BoatSimulation[];
   private accumulator = 0;
+  private readonly previous: BoatState[] = [];
   constructor(private readonly seed: number) {
     this.boats = [new BoatSimulation(seed, true, true)];
     this.boats[0].state.lateral = [-1.6, 0, 1.6][Math.floor(random(seed, 0, 320) * 3)];
+    this.previous.push({ ...this.boats[0].state });
   }
   get leader() {
     let leader = this.boats[0];
@@ -152,16 +171,34 @@ export class BoatRace {
           boat.state.speed = base.speed;
           boat.state.time = base.time;
           this.boats.push(boat);
+          this.previous.push({ ...boat.state });
           return true;
         }
       }
     }
     return false;
   }
+  renderState(id: number): Readonly<BoatState> {
+    const current = this.boats[id]?.state,
+      previous = this.previous[id];
+    if (!current || !previous) throw new RangeError("Unknown boat");
+    const alpha = Math.max(0, Math.min(1, this.accumulator / FIXED_STEP));
+    return {
+      ...current,
+      distance: previous.distance + (current.distance - previous.distance) * alpha,
+      lateral: previous.lateral + (current.lateral - previous.lateral) * alpha,
+      heading: previous.heading + (current.heading - previous.heading) * alpha,
+      sideways: previous.sideways + (current.sideways - previous.sideways) * alpha,
+      time: previous.time + (current.time - previous.time) * alpha,
+    };
+  }
   advance(delta: number) {
     this.accumulator += Math.max(0, delta);
     while (this.accumulator + 1e-10 >= FIXED_STEP) {
-      for (const boat of this.boats) boat.step(FIXED_STEP);
+      for (let id = 0; id < this.boats.length; id++) {
+        Object.assign(this.previous[id], this.boats[id].state);
+        this.boats[id].step(FIXED_STEP);
+      }
       // A few symmetric solver passes separate multi-hull contacts without a rescue force.
       for (let pass = 0; pass < 3; pass++)
         for (let i = 0; i < this.boats.length; i++)
