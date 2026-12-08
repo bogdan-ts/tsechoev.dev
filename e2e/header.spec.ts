@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./fixtures";
 
 async function headerGeometry(page: Page) {
   await page.evaluate(() => document.fonts.ready);

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 for (const path of ["/", "/simple/", "/simple/atlas/"]) {
   test(`accessible static page and matching metadata: ${path}`, async ({ page, baseURL }) => {
