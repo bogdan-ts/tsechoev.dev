@@ -10,16 +10,17 @@ export function PaperboatExperience() {
   const instructionsId = useId();
   const active = game.phase === "running" || game.phase === "paused";
   return (
-    <main
-      className={styles.world}
-      aria-label="Paperboat experience"
-      aria-busy={game.phase === "loading"}
-    >
-      <div className={styles.canvas} ref={host} data-instructions-id={instructionsId} />
+    <main className={styles.world} aria-label="Paperboat experience">
+      <div
+        className={styles.canvas}
+        ref={host}
+        data-instructions-id={instructionsId}
+        aria-busy={game.phase === "loading"}
+      />
       <p className="sr-only" id={instructionsId}>
         Drag to rotate the view, or focus the river and use the Left and Right arrow keys. Press
-        Space to pause or resume. Use Add boat to launch up to three boats, and the boat buttons to
-        choose which boat to follow. Music has its own controls.
+        Space to launch, pause or resume. Use Add boat to launch up to three boats, and the boat
+        buttons to choose which boat to follow. Music has its own controls.
       </p>
       <PaperboatHeading phase={game.phase} />
       <RaceControls race={game.race} active={active} onFollow={game.followBoat} />

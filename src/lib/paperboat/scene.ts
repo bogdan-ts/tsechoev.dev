@@ -92,7 +92,7 @@ export class PaperboatScene {
     const canvas = this.renderer.domElement;
     canvas.setAttribute(
       "aria-label",
-      "A paper boat on an endless stream. Drag to rotate the view; Space to pause.",
+      "A paper boat on an endless stream. Drag to rotate the view; Space to launch or pause.",
     );
     canvas.tabIndex = 0;
     canvas.setAttribute("role", "img");
@@ -198,7 +198,10 @@ export class PaperboatScene {
     this.listen(canvas, "keydown", (event: KeyboardEvent) => {
       if (event.code === "Space") {
         event.preventDefault();
-        if (!event.repeat) this.togglePause();
+        if (!event.repeat) {
+          if (this.phase === "ready") this.launch();
+          else this.togglePause();
+        }
       }
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();

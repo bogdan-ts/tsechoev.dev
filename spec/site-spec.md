@@ -211,3 +211,4 @@ reference; document typography below it remains unchanged.
 - Boat follow controls expose current rank/gap to assistive technology without announcing telemetry continuously.
 - Reduced-motion preference disables animated camera jumps between selected boats.
 - Automated accessibility checks cover Paperboat before launch and with three boats, alongside existing profile/terminal checks. Keyboard navigation, focus and mobile overflow are verified separately.
+- The initial Launch boat action is visibly prominent (56px minimum height), unlike quiet in-game controls. Space on the focused river also launches it; the large launch action disappears after launch.

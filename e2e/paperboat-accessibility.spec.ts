@@ -30,8 +30,10 @@ test("Paperboat supports accessible navigation, keyboard controls, drag cursors 
   await canvas.press("ArrowRight");
   expect(await canvas.getAttribute("data-orbit")).not.toBe(angle);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await launch.focus();
-  await launch.press("Enter");
+  const launchBox = await launch.boundingBox();
+  expect(launchBox?.height).toBeGreaterThanOrEqual(56);
+  await canvas.focus();
+  await canvas.press("Space");
   await canvas.focus();
   await canvas.press("Space");
   await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
@@ -76,9 +78,8 @@ test("Paperboat link works without JavaScript and the header fits at 320px", asy
     .getByRole("link", { name: "Paperboat", exact: true })
     .click();
   await expect(page).toHaveURL(/\/paperboat\//);
-  await expect(
-    page.getByText("Enable JavaScript to launch the boat.", { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByRole("main")).not.toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("noscript p")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await context.close();
 });

@@ -358,3 +358,29 @@
     white-space: nowrap;
   }
 }
+
+/* Only the initial action is prominent; in-game controls stay quiet. */
+.controls .start {
+  min-height: 56px;
+  padding: 0 24px;
+  border-radius: 28px;
+  background: #faf6e9;
+  color: #233f37;
+  box-shadow: 0 3px 12px #233f3733;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.controls .start svg {
+  width: 22px;
+  height: 22px;
+}
+.controls .start:hover {
+  background: #fffdf5;
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  .controls .start {
+    padding: 0 18px;
+  }
+}

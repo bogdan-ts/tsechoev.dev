@@ -166,7 +166,11 @@ export const GameControls = memo(function GameControls({
         </button>
       </div>
       {phase === "ready" && (
-        <button type="button" className={styles.launch} onClick={() => onLaunch()}>
+        <button
+          type="button"
+          className={`${styles.launch} ${styles.start}`}
+          onClick={() => onLaunch()}
+        >
           <HudIcon kind="boat" /> Launch boat
         </button>
       )}
