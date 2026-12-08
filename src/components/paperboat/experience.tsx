@@ -130,8 +130,13 @@ export function PaperboatExperience() {
               strokeWidth="1.5"
               aria-hidden="true"
             >
-              <path d="M4 7h4l2-3h4l2 3h4v13H4Z" />
-              <circle cx="12" cy="13" r="4" />
+              <path
+                d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 6v2m0 8v2M6 12h2m8 0h2" strokeLinecap="round" />
             </svg>
           </button>
           <ol>
