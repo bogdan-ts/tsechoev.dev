@@ -117,10 +117,22 @@ export function PaperboatExperience() {
           <button
             type="button"
             aria-label="Follow leader"
+            title="Follow the leader automatically"
             aria-pressed={race.followed === null}
             onClick={() => engine.current?.followBoat(null)}
           >
-            Auto
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <path d="M4 7h4l2-3h4l2 3h4v13H4Z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
           </button>
           <ol>
             {race.order.map((id, rank) => (
@@ -128,16 +140,30 @@ export function PaperboatExperience() {
                 <button
                   type="button"
                   aria-label={`Follow boat ${id + 1}`}
+                  title={`Boat ${id + 1} · ${rank === 0 ? "Leading" : `${race.gaps[id].toFixed(1)} m behind`}`}
                   aria-pressed={race.followed === id}
                   onClick={() => engine.current?.followBoat(id)}
                 >
-                  <span
-                    className={styles.swatch}
-                    style={{ background: ["#f5efdd", "#a9d8e5", "#e9b5a3"][id] }}
-                    aria-hidden="true"
-                  />
-                  {rank + 1}. Boat {id + 1}{" "}
-                  <span>{rank === 0 ? "Leader" : `−${race.gaps[id].toFixed(1)} m`}</span>
+                  <svg className={styles.boatToken} viewBox="0 0 32 28" aria-hidden="true">
+                    <path
+                      d="M3 16 16 20 29 16 23 25H9Z"
+                      fill={["#f0e2bd", "#77bed2", "#de9278"][id]}
+                      stroke="#526657"
+                      strokeWidth="1"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M16 3 6 16l10 4 10-4Z"
+                      fill={["#fffaf0", "#c2e9f1", "#f6d4c2"][id]}
+                      stroke="#526657"
+                      strokeWidth="1"
+                      strokeLinejoin="round"
+                    />
+                    <path d="M16 3v17" fill="none" stroke="#526657" strokeWidth="1" />
+                  </svg>
+                  <span className={styles.rank} aria-hidden="true">
+                    {rank + 1}
+                  </span>
                 </button>
               </li>
             ))}
