@@ -80,12 +80,12 @@
   gap: 8px;
 }
 .controls .launch {
-  background: #f7f3e5;
-  border: 1px solid #526c50;
+  background: none;
+  border: 0;
   padding: 0 22px;
   min-height: 48px;
   font-size: 12px;
-  border-radius: 3px;
+  border-radius: 0;
 }
 .hint {
   color: #385446;
@@ -109,6 +109,7 @@
   min-height: 44px;
   background: none;
   border: 1px solid #526c50;
+
   color: inherit;
   padding: 0 16px;
 }
@@ -157,61 +158,73 @@
 .race {
   position: absolute;
   top: 112px;
-  left: 24px;
+  left: 32px;
   display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  font-size: 10px;
+  gap: 16px;
+  align-items: center;
 }
 .race ol {
   display: flex;
-  gap: 4px;
+  gap: 12px;
   list-style: none;
-  padding: 0;
   margin: 0;
+  padding: 0;
 }
 .race button {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 44px;
-  background: #f7f3e5e8;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 7px;
   border: 0;
-  color: #233f37;
-  padding: 6px 9px;
-  font: inherit;
-  max-width: 96px;
+  border-radius: 50%;
+  background: #faf6e9;
+  color: #385446;
+  box-shadow: 0 2px 6px #233f3726;
+  cursor: pointer;
+  transition: transform 160ms ease-out;
+}
+.race button:hover {
+  transform: translateY(-2px);
 }
 .race button[aria-pressed="true"] {
-  outline: 1px solid #526c50;
-  outline-offset: -1px;
+  outline: 2px solid #385446;
+  outline-offset: 3px;
 }
 .race button:focus-visible {
-  outline: 2px solid #233f37;
-  outline-offset: 2px;
+  outline: 2px solid #385446;
+  outline-offset: 5px;
 }
-.race button span:last-child:not(.swatch) {
-  flex-basis: 100%;
+.boatToken {
+  width: 30px;
+  height: 28px;
+}
+.rank {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #385446;
+  color: #faf6e9;
   font-size: 9px;
-}
-.swatch {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  border: 1px solid #526c50;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 600px) {
   .race {
     top: 106px;
-    left: 12px;
-    right: 12px;
-    font-size: 9px;
+    left: 20px;
+    gap: 16px;
   }
+}
+@media (prefers-reduced-motion: reduce) {
   .race button {
-    padding: 5px 7px;
-    max-width: 85px;
+    transition: none;
   }
 }
 
@@ -224,8 +237,8 @@
   bottom: 82px;
   right: 24px;
   width: 180px;
-  padding: 8px 10px;
-  background: #f7f3e5e8;
+  padding: 0;
+  background: transparent;
   color: #233f37;
 }
 .audioPlayer p {
@@ -280,5 +293,68 @@
   }
   .audioPlayer p {
     font-size: 9px;
+  }
+}
+
+.controls svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.controls .launch {
+  gap: 10px;
+  font-size: 12px;
+}
+.audioPlayer {
+  text-shadow: 0 1px 5px #f7f3e5;
+}
+.audioControls input {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.audioControls input::-webkit-slider-runnable-track {
+  height: 2px;
+  background: #385446;
+}
+.audioControls input::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: #233f37;
+}
+.audioControls input::-moz-range-track {
+  height: 2px;
+  background: #385446;
+}
+.audioControls input::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: #233f37;
+}
+.audioControls input:focus-visible {
+  outline: 2px solid #233f37;
+  outline-offset: 2px;
+}
+@media (min-width: 800px) {
+  .audioPlayer {
+    bottom: 24px;
+    right: 32px;
+  }
+  .controls {
+    padding-bottom: 28px;
+    padding-top: 100px;
+  }
+}
+@media (max-width: 600px) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .leftControls button {
+    white-space: nowrap;
   }
 }
