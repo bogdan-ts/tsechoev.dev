@@ -1,5 +1,5 @@
 import { BOAT_PALETTE, MAX_BOATS } from "../../lib/paperboat/config";
-import { memo } from "react";
+import { memo, useId } from "react";
 import type { RaceView } from "../../lib/paperboat/scene";
 import type { PaperboatPhase } from "../../hooks/use-paperboat";
 import styles from "./paperboat.module.css";
@@ -55,9 +55,9 @@ export function RaceControls({
   active: boolean;
   onFollow: (id: number | null) => void;
 }) {
+  const descriptionId = useId();
   return (
     <>
-      {" "}
       {active && race.order.length > 1 && (
         <nav className={styles.race} aria-label="Boat race">
           <button
@@ -91,6 +91,7 @@ export function RaceControls({
                 <button
                   type="button"
                   aria-label={`Follow boat ${id + 1}`}
+                  aria-describedby={`${descriptionId}-${id}`}
                   title={`Boat ${id + 1} · ${rank === 0 ? "Leading" : `${race.gaps[id].toFixed(1)} m behind`}`}
                   aria-pressed={race.followed === id}
                   onClick={() => onFollow(id)}
@@ -112,6 +113,12 @@ export function RaceControls({
                     />
                     <path d="M16 3v17" fill="none" stroke="#526657" strokeWidth="1" />
                   </svg>
+                  <span className="sr-only" id={`${descriptionId}-${id}`}>
+                    Position {rank + 1} of {race.order.length}.{" "}
+                    {rank === 0
+                      ? "Leading."
+                      : `${race.gaps[id].toFixed(1)} metres behind the leader.`}
+                  </span>
                   <span className={styles.rank} aria-hidden="true">
                     {rank + 1}
                   </span>
@@ -159,7 +166,11 @@ export const GameControls = memo(function GameControls({
         </button>
       </div>
       {phase === "ready" && (
-        <button type="button" className={styles.launch} onClick={() => onLaunch()}>
+        <button
+          type="button"
+          className={`${styles.launch} ${styles.start}`}
+          onClick={() => onLaunch()}
+        >
           <HudIcon kind="boat" /> Launch boat
         </button>
       )}

@@ -1230,3 +1230,24 @@ html[data-theme="dark"] .site-header a[aria-current] {
 .title-toy[data-effect="atoms"][data-reduced="false"] .title-toy-letters {
   opacity: 0;
 }
+
+/* Keep all three destinations and touch targets available in the shared header. */
+.site-header nav {
+  align-items: center;
+}
+.site-header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .site-header {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .site-header nav {
+    margin-left: auto;
+    gap: 8px;
+    font-size: 10px;
+  }
+}

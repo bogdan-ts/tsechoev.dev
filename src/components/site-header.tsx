@@ -13,6 +13,9 @@ export function SiteHeader({ version }: { version: "terminal" | "simple" | "pape
         <Link href="/simple/" aria-current={version === "simple" ? "page" : undefined}>
           Simple
         </Link>
+        <Link href="/paperboat/" aria-current={version === "paperboat" ? "page" : undefined}>
+          Paperboat
+        </Link>
         <ThemeToggle />
       </nav>
     </header>

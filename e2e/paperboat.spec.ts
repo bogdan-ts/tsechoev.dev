@@ -18,7 +18,6 @@ test("launch, orbit, pause, cross a waterfall and recycle the stream", async ({
   await expect(page.getByRole("button", { name: "Launch boat" })).toBeVisible({ timeout: 30000 });
   await expect(canvas).toHaveAttribute("data-chunks", "8");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: testInfo.outputPath("paperboat-ready.png") });
   const before = Number(await canvas.getAttribute("data-orbit"));
   const box = await canvas.boundingBox();
   if (!box) throw new Error("Missing canvas bounds");
@@ -52,7 +51,6 @@ test("launch, orbit, pause, cross a waterfall and recycle the stream", async ({
   await expect(meter).toHaveCount(0);
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   const paused = await canvas.getAttribute("data-distance");
-  await page.screenshot({ path: testInfo.outputPath("paperboat-paused.png") });
   await page.waitForTimeout(600);
   expect(await canvas.getAttribute("data-distance")).toBe(paused);
   await page.getByRole("button", { name: "Resume", exact: true }).click();
@@ -61,7 +59,6 @@ test("launch, orbit, pause, cross a waterfall and recycle the stream", async ({
     .toBeGreaterThanOrEqual(1);
   await expect(canvas).toHaveAttribute("data-chunks", "8");
   expect(Number(await canvas.getAttribute("data-geometries"))).toBeLessThan(80);
-  await page.screenshot({ path: testInfo.outputPath("paperboat-running.png") });
   await page.getByRole("button", { name: "New stream" }).click();
   await expect(page.getByRole("button", { name: "Launch boat" })).toBeVisible();
   await expect(canvas).toHaveAttribute("data-distance", "0.000");
@@ -93,7 +90,7 @@ test("WebGL failure preserves navigation and gives a readable retry", async ({ p
   await expect(page.getByRole("link", { name: "Terminal", exact: true })).toBeVisible();
 });
 
-test("three boats race, share pause, can be followed and reset", async ({ page }, testInfo) => {
+test("three boats race, share pause, can be followed and reset", async ({ page }) => {
   test.setTimeout(180000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -127,7 +124,6 @@ test("three boats race, share pause, can be followed and reset", async ({ page }
   );
   await page.getByRole("button", { name: "Follow leader", exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: testInfo.outputPath("paperboat-three-boats.png"), timeout: 90000 });
   await page.getByRole("button", { name: "Resume", exact: true }).click();
   await expect.poll(() => canvas.getAttribute("data-racers"), { timeout: 20000 }).not.toBe(paused);
   await page.getByRole("button", { name: "New stream", exact: true }).click();
@@ -139,7 +135,7 @@ test("three boats race, share pause, can be followed and reset", async ({ page }
 
 test("audio player mixes a quiet stream, stays independent of race pause and controls volume", async ({
   page,
-}, testInfo) => {
+}) => {
   test.setTimeout(180000);
   let requests = 0;
   await page.route("https://lofi.radio/songs/*.mp3", async (route) => {
@@ -188,7 +184,6 @@ test("audio player mixes a quiet stream, stays independent of race pause and con
     .toBe(false);
   await page.getByRole("button", { name: "Add boat", exact: true }).click();
   await page.getByRole("button", { name: "Add boat", exact: true }).click();
-  await page.screenshot({ path: testInfo.outputPath("paperboat-race-audio.png"), timeout: 90000 });
   await page.getByRole("button", { name: "Resume", exact: true }).click();
   await expect
     .poll(() =>

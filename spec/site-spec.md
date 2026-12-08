@@ -202,3 +202,13 @@ reference; document typography below it remains unchanged.
 - Late callbacks/promises from an obsolete or unmounted scene must not update the current UI.
 - Racing telemetry updates must not reconcile unrelated heading, game-button and audio-player subtrees when their props are unchanged.
 - Engine cleanup must be idempotent and no commands may revive a disposed scene.
+
+## Paperboat navigation and accessibility — December 8, 2026
+
+- The shared site header links to Paperboat on every route, marks its current route and remains usable without JavaScript and at narrow mobile widths.
+- The river canvas shows `grab` at rest and `grabbing` only while its primary drag is active; release/cancel restores the resting cursor.
+- The canvas has an accessible name and keyboard instructions. Space toggles pause once per press, not on held-key repeat; arrow keys remain available.
+- Boat follow controls expose current rank/gap to assistive technology without announcing telemetry continuously.
+- Reduced-motion preference disables animated camera jumps between selected boats.
+- Automated accessibility checks cover Paperboat before launch and with three boats, alongside existing profile/terminal checks. Keyboard navigation, focus and mobile overflow are verified separately.
+- The initial Launch boat action is visibly prominent (56px minimum height), unlike quiet in-game controls. Space on the focused river also launches it; the large launch action disappears after launch.
