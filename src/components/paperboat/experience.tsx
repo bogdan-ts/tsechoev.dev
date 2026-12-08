@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { usePaperboat } from "../../hooks/use-paperboat";
 import { BackgroundAudio, GameControls, PaperboatHeading, RaceControls } from "./hud";
 import styles from "./paperboat.module.css";
@@ -7,10 +7,20 @@ import styles from "./paperboat.module.css";
 export function PaperboatExperience() {
   const host = useRef<HTMLDivElement>(null);
   const game = usePaperboat(host);
+  const instructionsId = useId();
   const active = game.phase === "running" || game.phase === "paused";
   return (
-    <main className={styles.world} aria-label="Paperboat experience">
-      <div className={styles.canvas} ref={host} />
+    <main
+      className={styles.world}
+      aria-label="Paperboat experience"
+      aria-busy={game.phase === "loading"}
+    >
+      <div className={styles.canvas} ref={host} data-instructions-id={instructionsId} />
+      <p className="sr-only" id={instructionsId}>
+        Drag to rotate the view, or focus the river and use the Left and Right arrow keys. Press
+        Space to pause or resume. Use Add boat to launch up to three boats, and the boat buttons to
+        choose which boat to follow. Music has its own controls.
+      </p>
       <PaperboatHeading phase={game.phase} />
       <RaceControls race={game.race} active={active} onFollow={game.followBoat} />
       {game.phase === "error" && (

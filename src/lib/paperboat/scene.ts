@@ -95,6 +95,10 @@ export class PaperboatScene {
       "A paper boat on an endless stream. Drag to rotate the view; Space to pause.",
     );
     canvas.tabIndex = 0;
+    canvas.setAttribute("role", "img");
+    const instructions = host.dataset.instructionsId;
+    if (instructions) canvas.setAttribute("aria-describedby", instructions);
+    canvas.style.cursor = "grab";
     canvas.style.touchAction = "none";
     this.host.append(canvas);
     this.scene.background = new THREE.Color("#a8c976");
@@ -161,6 +165,7 @@ export class PaperboatScene {
       if (!event.isPrimary || event.button !== 0 || this.pointerId !== null) return;
       this.pointerId = event.pointerId;
       this.dragging = true;
+      canvas.style.cursor = "grabbing";
       this.pointerX = event.clientX;
       this.pointerTime = event.timeStamp;
       this.orbitVelocity = 0;
@@ -185,6 +190,7 @@ export class PaperboatScene {
       if (event.pointerId !== this.pointerId) return;
       this.pointerId = null;
       this.dragging = false;
+      canvas.style.cursor = "grab";
     };
     this.listen(canvas, "pointerup", release);
     this.listen(canvas, "pointercancel", release);
@@ -192,7 +198,7 @@ export class PaperboatScene {
     this.listen(canvas, "keydown", (event: KeyboardEvent) => {
       if (event.code === "Space") {
         event.preventDefault();
-        this.togglePause();
+        if (!event.repeat) this.togglePause();
       }
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
@@ -474,7 +480,8 @@ export class PaperboatScene {
     if (this.disposed) return;
     if (id !== null && !this.race.boats[id]) return;
     this.followed = id;
-    this.cameraMoving = true;
+    this.cameraMoving = !this.motion.matches;
+    if (this.motion.matches) this.updateView(0, true);
     if (this.phase !== "running") this.lastFrame = 0;
     this.lastStats = -1;
     this.syncChunks();
