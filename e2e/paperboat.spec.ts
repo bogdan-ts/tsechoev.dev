@@ -260,7 +260,13 @@ test("boat follow glides on pause without advancing the race", async ({ page }) 
   const canvas = page.locator("main canvas");
   const racers = await canvas.getAttribute("data-racers");
   const before = Number(await canvas.getAttribute("data-view-lateral"));
-  await page.getByRole("button", { name: "Follow boat 2", exact: true }).click();
+  const unchangedAtSelection = await page.evaluate(() => {
+    const canvas = document.querySelector("main canvas") as HTMLCanvasElement;
+    const before = [canvas.dataset.viewDistance, canvas.dataset.viewLateral];
+    (document.querySelector('[aria-label="Follow boat 2"]') as HTMLButtonElement).click();
+    return before[0] === canvas.dataset.viewDistance && before[1] === canvas.dataset.viewLateral;
+  });
+  expect(unchangedAtSelection).toBe(true);
   await expect
     .poll(async () => Math.abs(Number(await canvas.getAttribute("data-view-lateral")) - before), {
       timeout: 20000,
