@@ -106,3 +106,14 @@ it("dissipates total linear and rotational contact energy off-center", () => {
   expect(energy()).toBeLessThanOrEqual(before + 1e-8);
   expect(Math.abs(a.state.angularVelocity) + Math.abs(b.state.angularVelocity)).toBeGreaterThan(0);
 });
+
+it("selects the leader without changing stable tie order", () => {
+  const race = new BoatRace(8);
+  race.addBoat();
+  race.addBoat();
+  for (const boat of race.boats) boat.state.distance = 100;
+  expect(race.leader).toBe(race.boats[0]);
+  race.boats[2].state.distance = 101;
+  expect(race.leader).toBe(race.boats[2]);
+  expect(race.leader).toBe(race.boats[race.order[0]]);
+});

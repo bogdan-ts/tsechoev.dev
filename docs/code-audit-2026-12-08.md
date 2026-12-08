@@ -31,3 +31,23 @@ Results are recorded after the final check/build/browser run. Dependency checks 
 - Startup constructor failure after partial WebGL setup deserves a separately scoped fault-injection/lifecycle test before restructuring initialization.
 - Static export has no deployed Next.js server, so server-only advisories do not automatically mean the public static site was exploitable.
 - No broad memoization, worker migration or visual quality reduction without profiling evidence.
+
+## Paperboat-specific TypeScript / React pass
+
+| Area                       | Reviewed / changed                                                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `experience.tsx`           | Presentation only; scene lifecycle and commands moved to `usePaperboat`                                                                                             |
+| `use-paperboat.ts`         | Stable imperative action callbacks, StrictMode-safe lazy setup, cancelled-instance guards, invalidated audio promises on cleanup/retry, functional retry updates    |
+| `hud.tsx`                  | Small typed components, memoized heading/game/audio boundaries so telemetry changes do not reconcile unrelated UI; approved DOM/classes preserved                   |
+| `config.ts`, `boat.ts`     | Single readonly palette and capacity contract shared by rendering, simulation and HUD                                                                               |
+| `scene.ts`                 | Readonly telemetry contract, primary-pointer ownership, explicit shadow-target cleanup, idempotent disposal and disposed-command guards, reused wake scratch buffer |
+| `landscape.ts`             | Hoist invariant river/profile samples outside each row's vertex loop; baseline snapshots prove identical seeded bank position/normal/color/UV bytes                 |
+| `race.ts`                  | Bounding-circle broad phase rejects separated hull pairs before candidate-array allocation; existing impulse/energy/determinism tests remain unchanged              |
+| `physics.ts`, `river.ts`   | Reviewed integration, seed behavior, contact bounds and fixed-step state; retain established math and no-jam/distribution regression tests                          |
+| `shapes.ts`                | Shared geometries/materials and temporary geometry disposal retained; no geometry rewrite without evidence                                                          |
+| `water.ts`, `miniature.ts` | Shared shader/material and render-target ownership reviewed; no visual-quality reduction or shader rewrite                                                          |
+| `music.ts`, `sound.ts`     | Reviewed opt-in creation, generation tokens, shuffle, volume and independent pause behavior; retain existing audio regressions                                      |
+
+New hook regressions cover StrictMode, stale callbacks after retry, disposed commands and rapid audio toggle rejection ordering. These are behavioral/lifecycle tests rather than snapshots of component implementation. Terrain snapshots intentionally freeze binary geometry before optimization, and passed afterward without updating the baseline.
+
+The broad phase and row-sample hoisting remove repeated work but have no claimed device-FPS gain without a hardware benchmark. The imperative Three.js engine remains outside React state; no per-frame React updates or new state-management dependency were introduced.

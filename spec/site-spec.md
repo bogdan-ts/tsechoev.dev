@@ -194,3 +194,11 @@ reference; document typography below it remains unchanged.
 - Wake sampling may reuse shared stations, but output vertices and procedural seeds remain unchanged.
 - Scene disposal releases the directional light's shadow render targets explicitly.
 - Pull requests run validation without publishing Pages; only main can deploy, and PR runs cannot cancel a main deployment.
+
+### Paperboat React/TypeScript lifecycle
+
+- Keep the approved HUD markup/styles and all game/audio semantics unchanged during the code audit.
+- Browser resource ownership and imperative engine commands belong to a dedicated hook, not the presentation component.
+- Late callbacks/promises from an obsolete or unmounted scene must not update the current UI.
+- Racing telemetry updates must not reconcile unrelated heading, game-button and audio-player subtrees when their props are unchanged.
+- Engine cleanup must be idempotent and no commands may revive a disposed scene.

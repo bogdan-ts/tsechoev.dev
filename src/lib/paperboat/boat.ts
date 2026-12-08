@@ -1,7 +1,8 @@
+import { BOAT_PALETTE } from "./config";
 import * as THREE from "three";
 
 type Point = [number, number, number];
-export function createPaperBoat(color = "#f5efdd") {
+export function createPaperBoat(color: string = BOAT_PALETTE[0].hull) {
   const front: Point = [0, 0.35, -1.18],
     back: Point = [0, 0.35, 1.18];
   const left: Point = [-0.61, 0.1, 0],

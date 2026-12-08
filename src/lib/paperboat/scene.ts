@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { BOAT_PALETTE } from "./config";
 import { writeWake } from "./wake";
 import { BoatRace } from "./race";
 import { createPaperBoat } from "./boat";
@@ -8,7 +9,11 @@ import { PaperboatMusic } from "./music";
 import { StreamSound } from "./sound";
 import { MiniatureFinish, shadowTexture } from "./miniature";
 
-export type RaceView = { order: number[]; gaps: number[]; followed: number | null };
+export type RaceView = Readonly<{
+  order: readonly number[];
+  gaps: readonly number[];
+  followed: number | null;
+}>;
 export type Phase = "ready" | "running" | "paused";
 export class PaperboatScene {
   private readonly renderer: THREE.WebGLRenderer;
@@ -39,7 +44,7 @@ export class PaperboatScene {
     positions: Float32Array;
   }> = [];
   private get simulation() {
-    return this.race.boats[this.followed ?? this.race.order[0]];
+    return this.followed === null ? this.race.leader : this.race.boats[this.followed];
   }
   private phase: Phase = "ready";
   private frameId = 0;
@@ -140,8 +145,8 @@ export class PaperboatScene {
       wake: this.wake,
       positions: this.wakePositions,
     });
-    for (const color of ["#a9d8e5", "#e9b5a3"]) {
-      const boat = createPaperBoat(color),
+    for (const palette of BOAT_PALETTE.slice(1)) {
+      const boat = createPaperBoat(palette.hull),
         shadow = this.paperShadow.clone(),
         wake = this.wake.clone();
       wake.geometry = this.wake.geometry.clone();
@@ -400,13 +405,14 @@ export class PaperboatScene {
     this.schedule();
   };
   launch() {
+    if (this.disposed) return;
     this.phase = "running";
     this.lastFrame = 0;
     this.onPhase(this.phase);
     this.schedule();
   }
   togglePause() {
-    if (this.phase === "ready") return;
+    if (this.disposed || this.phase === "ready") return;
     this.phase = this.phase === "running" ? "paused" : "running";
     cancelAnimationFrame(this.frameId);
     this.frameId = 0;
@@ -415,6 +421,7 @@ export class PaperboatScene {
     if (this.phase === "running") this.schedule();
   }
   newStream() {
+    if (this.disposed) return;
     cancelAnimationFrame(this.frameId);
     this.frameId = 0;
     this.lastFrame = 0;
@@ -464,6 +471,7 @@ export class PaperboatScene {
     return added;
   }
   followBoat(id: number | null) {
+    if (this.disposed) return;
     if (id !== null && !this.race.boats[id]) return;
     this.followed = id;
     this.cameraMoving = true;
@@ -476,10 +484,12 @@ export class PaperboatScene {
     this.schedule();
   }
   setVolume(value: number) {
+    if (this.disposed) return;
     this.sound.setVolume(value);
     this.music.setVolume(value);
   }
   async setSound(enabled: boolean) {
+    if (this.disposed) return;
     const request = ++this.audioRequest;
     try {
       await Promise.all([this.sound.enable(enabled), this.music.enable(enabled)]);
@@ -493,6 +503,7 @@ export class PaperboatScene {
     this.sound.level(0.14);
   }
   dispose() {
+    if (this.disposed) return;
     this.disposed = true;
     this.audioRequest++;
     this.music.dispose();

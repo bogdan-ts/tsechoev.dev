@@ -20,8 +20,13 @@ export type RiverChunk = {
 };
 const BANK_WIDTHS = [0, 0.13, 0.32, 0.53, 0.78, 1.03, 1.5, 2.4, 4.2, 7.5, 15, 30];
 const BANK_HEIGHTS = [-0.025, 0.04, 0.2, 0.58, 0.91, 1.03, 1.08, 1.12, 1.15, 1.25, 1.4, 1.5];
-function bankHeight(river: River, s: number, w: number, side: number) {
-  const profile = river.bank(s, side);
+function bankHeight(
+  river: River,
+  s: number,
+  w: number,
+  side: number,
+  profile = river.bank(s, side),
+) {
   w /= profile.spread;
   let i = 0;
   while (i < BANK_WIDTHS.length - 2 && w > BANK_WIDTHS[i + 1]) i++;
@@ -185,34 +190,36 @@ export class Landscape {
         bankIndices: number[] = [];
       for (let row = 0; row <= rows; row++) {
         const s = s0 + (row / rows) * CHUNK_LENGTH,
-          sample = river.sample(s);
+          sample = river.sample(s),
+          a = river.sample(s - 0.05),
+          b = river.sample(s + 0.05),
+          profile = river.bank(s, side),
+          beforeProfile = river.bank(s - 0.05, side),
+          afterProfile = river.bank(s + 0.05, side);
         for (let col = 0; col < BANK_WIDTHS.length; col++) {
           const w = BANK_WIDTHS[col],
             x = sample.x + side * (sample.width / 2 + w);
           vertices.push(
             x - origin.x,
-            sample.y - origin.y + bankHeight(river, s, w, side),
+            sample.y - origin.y + bankHeight(river, s, w, side, profile),
             -(s - s0),
           );
           bankUvs.push(x * 0.5, s * 0.5);
-          const a = river.sample(s - 0.05),
-            b = river.sample(s + 0.05);
           const dy =
             (b.y +
-              bankHeight(river, s + 0.05, w, side) -
+              bankHeight(river, s + 0.05, w, side, afterProfile) -
               a.y -
-              bankHeight(river, s - 0.05, w, side)) /
+              bankHeight(river, s - 0.05, w, side, beforeProfile)) /
             0.1;
           const dx = (b.x + (side * b.width) / 2 - a.x - (side * a.width) / 2) / 0.1;
           const dw =
-            (bankHeight(river, s, w + 0.01, side) -
-              bankHeight(river, s, Math.max(0, w - 0.01), side)) /
+            (bankHeight(river, s, w + 0.01, side, profile) -
+              bankHeight(river, s, Math.max(0, w - 0.01), side, profile)) /
             (w === 0 ? 0.01 : 0.02);
           const normal = new THREE.Vector3(dw, -side, dx * dw - dy * side);
           if (normal.y < 0) normal.negate();
           normal.normalize();
           normals.push(normal.x, normal.y, normal.z);
-          const profile = river.bank(s, side);
           const color = new THREE.Color(col < 2 ? "#92987c" : col < 5 ? "#997043" : "#6eac28");
           const sand = profile.beach * Math.max(0, Math.min(1, 1 - (w - 2) / 4));
           color.lerp(new THREE.Color(w < 0.32 ? "#b3a079" : "#dfcb91"), sand);
