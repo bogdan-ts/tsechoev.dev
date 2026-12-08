@@ -212,3 +212,12 @@ reference; document typography below it remains unchanged.
 - Reduced-motion preference disables animated camera jumps between selected boats.
 - Automated accessibility checks cover Paperboat before launch and with three boats, alongside existing profile/terminal checks. Keyboard navigation, focus and mobile overflow are verified separately.
 - The initial Launch boat action is visibly prominent (56px minimum height), unlike quiet in-game controls. Space on the focused river also launches it; the large launch action disappears after launch.
+
+## Boat jitter regression — December 8, 2026
+
+- Keep the 60 Hz simulation and collision results deterministic; do not smooth or retune physical state to conceal visual jitter.
+- Render position, heading and bobbing time between the last two solved simulation states using the accumulator fraction, so 120/144 Hz displays do not repeat discrete poses.
+- Initialize visual history at the actual spawn position for a late boat.
+- Auto camera keeps its current target through sub-0.75m lead changes; the race leaderboard still reports the actual order. A clear overtake changes the camera target.
+- Manual selection, pause, reset and reduced-motion behavior remain available.
+- Side-by-side near-parallel contacts apply impulses at the shared contact patch midpoint, rather than an arbitrary capsule endpoint. Symmetric compression must not create alternating end-point torque; contact energy and render-rate determinism remain tested.

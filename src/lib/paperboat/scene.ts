@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { selectFollowLeader } from "./camera";
 import { BOAT_PALETTE } from "./config";
 import { writeWake } from "./wake";
 import { BoatRace } from "./race";
@@ -34,6 +35,7 @@ export class PaperboatScene {
   private readonly motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private race: BoatRace;
   private followed: number | null = null;
+  private cameraBoat = 0;
   private viewDistance = 0;
   private viewLateral = 0;
   private cameraMoving = false;
@@ -44,7 +46,7 @@ export class PaperboatScene {
     positions: Float32Array;
   }> = [];
   private get simulation() {
-    return this.followed === null ? this.race.leader : this.race.boats[this.followed];
+    return this.race.boats[this.followed ?? this.cameraBoat];
   }
   private phase: Phase = "ready";
   private frameId = 0;
@@ -302,7 +304,7 @@ export class PaperboatScene {
       visual.boat.visible = visual.shadow.visible = visible;
       visual.wake.visible = visible && this.phase !== "ready";
       if (!racer || !visible) continue;
-      const boatState = racer.state,
+      const boatState = this.race.renderState(id),
         point = river.sample(boatState.distance),
         tangent = river.tangent(boatState.distance);
       const x = point.x + boatState.lateral - originX,
@@ -443,6 +445,7 @@ export class PaperboatScene {
     this.shadowAnchor = -Infinity;
     this.race = new BoatRace(crypto.getRandomValues(new Uint32Array(1))[0]);
     this.followed = null;
+    this.cameraBoat = 0;
     this.updateView(0, true);
     this.phase = "ready";
     this.sound.level(0.14);
@@ -452,7 +455,11 @@ export class PaperboatScene {
     this.render();
   }
   private updateView(dt: number, reset = false) {
-    const state = this.simulation.state,
+    if (this.followed === null)
+      this.cameraBoat = selectFollowLeader(this.cameraBoat, this.race.boats);
+    const state = reset
+        ? this.simulation.state
+        : this.race.renderState(this.followed ?? this.cameraBoat),
       blend = reset ? 1 : 1 - Math.exp(-3 * dt);
     this.viewDistance += (state.distance - this.viewDistance) * blend;
     this.viewLateral += (state.lateral - this.viewLateral) * blend;
