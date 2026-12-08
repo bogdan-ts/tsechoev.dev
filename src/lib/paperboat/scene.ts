@@ -1,11 +1,13 @@
 import * as THREE from "three";
-import { BoatSimulation } from "./physics";
+import { BoatRace } from "./race";
 import { createPaperBoat } from "./boat";
 import { Landscape, CHUNK_COUNT, CHUNK_LENGTH, type RiverChunk } from "./landscape";
 import { createWaterMaterial } from "./water";
+import { PaperboatMusic } from "./music";
 import { StreamSound } from "./sound";
 import { MiniatureFinish, shadowTexture } from "./miniature";
 
+export type RaceView = { order: number[]; gaps: number[]; followed: number | null };
 export type Phase = "ready" | "running" | "paused";
 export class PaperboatScene {
   private readonly renderer: THREE.WebGLRenderer;
@@ -20,9 +22,23 @@ export class PaperboatScene {
   private readonly landscape = new Landscape(createWaterMaterial());
   private readonly chunks = new Map<number, RiverChunk>();
   private readonly sound = new StreamSound();
+  private readonly music: PaperboatMusic;
+  private audioRequest = 0;
   private readonly observer: ResizeObserver;
   private readonly motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  private simulation: BoatSimulation;
+  private race: BoatRace;
+  private followed: number | null = null;
+  private viewDistance = 0;
+  private viewLateral = 0;
+  private readonly fleet: Array<{
+    boat: THREE.Group;
+    shadow: THREE.Mesh;
+    wake: THREE.LineSegments;
+    positions: Float32Array;
+  }> = [];
+  private get simulation() {
+    return this.race.boats[this.followed ?? this.race.order[0]];
+  }
   private phase: Phase = "ready";
   private frameId = 0;
   private lastFrame = 0;
@@ -46,8 +62,16 @@ export class PaperboatScene {
     private readonly onPhase: (phase: Phase) => void,
     private readonly onError: (message: string) => void,
     seed: number,
+    private readonly onRace: (view: RaceView) => void = () => {},
+    onAudioError: (message: string) => void = () => {},
+    onTrack: (title: string) => void = () => {},
   ) {
-    this.simulation = new BoatSimulation(seed);
+    this.race = new BoatRace(seed);
+    this.music = new PaperboatMusic((message) => {
+      this.audioRequest++;
+      void this.sound.enable(false);
+      onAudioError(message);
+    }, onTrack);
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: "high-performance",
@@ -115,6 +139,22 @@ export class PaperboatScene {
     );
     this.wake.frustumCulled = false;
     this.scene.add(this.wake);
+    this.fleet.push({
+      boat: this.boat,
+      shadow: this.paperShadow,
+      wake: this.wake,
+      positions: this.wakePositions,
+    });
+    for (const color of ["#a9d8e5", "#e9b5a3"]) {
+      const boat = createPaperBoat(color),
+        shadow = this.paperShadow.clone(),
+        wake = this.wake.clone();
+      wake.geometry = this.wake.geometry.clone();
+      const positions = new Float32Array(this.wakePositions.length);
+      wake.geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      this.fleet.push({ boat, shadow, wake, positions });
+      this.scene.add(boat, shadow, wake);
+    }
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
     this.listen(canvas, "pointerdown", (event: PointerEvent) => {
@@ -160,16 +200,16 @@ export class PaperboatScene {
     this.listen(canvas, "webglcontextlost", (event: Event) => {
       event.preventDefault();
       cancelAnimationFrame(this.frameId);
-      this.sound.level(0);
+      void this.setSound(false);
       this.onError("The 3D view was interrupted. Reload the stream to continue.");
     });
     this.listen(document, "visibilitychange", () => {
       cancelAnimationFrame(this.frameId);
       this.frameId = 0;
       this.lastFrame = 0;
-      if (document.hidden) this.sound.level(0);
-      else if (this.phase === "running") this.schedule();
+      if (!document.hidden && this.phase === "running") this.schedule();
     });
+    this.updateView(0, true);
     this.resize();
     this.syncChunks();
     this.updateWorld();
@@ -196,7 +236,7 @@ export class PaperboatScene {
     this.render();
   }
   private syncChunks() {
-    const start = Math.floor(this.simulation.state.distance / CHUNK_LENGTH) - 2;
+    const start = Math.floor(this.viewDistance / CHUNK_LENGTH) - 2;
     for (const [index, chunk] of this.chunks) {
       if (index < start || index >= start + CHUNK_COUNT) {
         this.scene.remove(chunk.group);
@@ -213,17 +253,17 @@ export class PaperboatScene {
   }
   private updateWorld() {
     const { river, state } = this.simulation,
-      sample = river.sample(state.distance);
-    const originX = sample.x + state.lateral,
+      sample = river.sample(this.viewDistance);
+    const originX = sample.x + this.viewLateral,
       originY = sample.y;
     // Translate the light with the static world, so cached terrain/tree shadows
     // remain aligned while the floating origin follows the moving boat.
-    const anchorIndex = Math.floor(state.distance / CHUNK_LENGTH);
+    const anchorIndex = Math.floor(this.viewDistance / CHUNK_LENGTH);
     const anchorS = (anchorIndex + 0.5) * CHUNK_LENGTH;
     const anchor = river.sample(anchorS);
     const ax = anchor.x - originX,
       ay = anchor.y - originY,
-      az = state.distance - anchorS;
+      az = this.viewDistance - anchorS;
     this.sunlight.position.set(-11 + ax, 24 + ay, 13 + az);
     this.sunlight.target.position.set(ax, ay, az);
     this.sunlight.updateMatrixWorld();
@@ -237,38 +277,62 @@ export class PaperboatScene {
       chunk.group.position.set(
         chunk.origin.x - originX,
         chunk.origin.y - originY,
-        chunk.origin.z + state.distance,
+        chunk.origin.z + this.viewDistance,
       );
     }
-    const tangent = river.tangent(state.distance);
-    this.boat.position.set(
-      0,
-      0.23 + (this.motion.matches ? 0 : Math.sin(state.time * 2.2) * 0.026),
-      0,
-    );
-    this.boat.rotation.set(
-      Math.atan(tangent.y) * 0.75,
-      -Math.atan(tangent.x) - state.heading,
-      this.motion.matches ? 0 : Math.sin(state.time * 1.7) * 0.025 + state.sideways * 0.055,
-    );
-    let vertex = 0;
-    for (const side of [-1, 1])
-      for (let i = 0; i < 24; i++) {
-        for (const edge of [0, 1]) {
-          const behind = 0.75 + (i + edge) * 0.17,
-            s = state.distance - behind,
-            point = river.sample(s);
-          this.wakePositions[vertex++] =
-            point.x + state.lateral - originX + side * (0.18 + behind * 0.16);
-          this.wakePositions[vertex++] = point.y - originY + 0.017;
-          this.wakePositions[vertex++] = behind;
-        }
-      }
-    this.wake.geometry.attributes.position.needsUpdate = true;
-    this.wake.visible = this.phase !== "ready";
+
+    for (let id = 0; id < this.fleet.length; id++) {
+      const visual = this.fleet[id],
+        racer = this.race.boats[id];
+      const visible =
+        !!racer && Math.abs(racer.state.distance - this.viewDistance) < CHUNK_LENGTH * 1.7;
+      visual.boat.visible = visual.shadow.visible = visible;
+      visual.wake.visible = visible && this.phase !== "ready";
+      if (!racer || !visible) continue;
+      const boatState = racer.state,
+        point = river.sample(boatState.distance),
+        tangent = river.tangent(boatState.distance);
+      const x = point.x + boatState.lateral - originX,
+        y = point.y - originY,
+        z = this.viewDistance - boatState.distance;
+      visual.boat.position.set(
+        x,
+        y + 0.23 + (this.motion.matches ? 0 : Math.sin(boatState.time * 2.2 + id) * 0.026),
+        z,
+      );
+      visual.boat.rotation.set(
+        Math.atan(tangent.y) * 0.75,
+        -Math.atan(tangent.x) - boatState.heading,
+        this.motion.matches
+          ? 0
+          : Math.sin(boatState.time * 1.7 + id) * 0.025 + boatState.sideways * 0.055,
+      );
+      visual.shadow.position.set(x, y + 0.012, z);
+      visual.shadow.rotation.z = visual.boat.rotation.y;
+      let vertex = 0;
+      for (const side of [-1, 1])
+        for (let i = 0; i < 24; i++)
+          for (const edge of [0, 1]) {
+            const behind = 0.75 + (i + edge) * 0.17,
+              p = river.sample(boatState.distance - behind);
+            visual.positions[vertex++] =
+              p.x + boatState.lateral - originX + side * (0.18 + behind * 0.16);
+            visual.positions[vertex++] = p.y - originY + 0.017;
+            visual.positions[vertex++] = this.viewDistance - boatState.distance + behind;
+          }
+      visual.wake.geometry.attributes.position.needsUpdate = true;
+    }
     this.landscape.waterMaterial.uniforms.uTime.value = state.time;
     if (state.time - this.lastStats > 0.3 || this.lastStats < 0) {
       const canvas = this.renderer.domElement;
+      canvas.dataset.boats = String(this.race.boats.length);
+      canvas.dataset.racers = JSON.stringify(
+        this.race.boats.map((boat) => ({
+          distance: boat.state.distance,
+          lateral: boat.state.lateral,
+        })),
+      );
+      this.reportRace();
       canvas.dataset.distance = state.distance.toFixed(3);
       canvas.dataset.speed = state.speed.toFixed(3);
       canvas.dataset.falls = String(state.falls);
@@ -318,7 +382,8 @@ export class PaperboatScene {
       this.slowFrames = 0;
     }
     const hits = this.simulation.state.collisions;
-    this.simulation.advance(dt);
+    this.race.advance(dt);
+    this.updateView(dt);
     if (this.simulation.state.collisions > hits) this.sound.impact();
     this.syncChunks();
     this.updateWorld();
@@ -352,7 +417,6 @@ export class PaperboatScene {
     this.lastFrame = 0;
     this.onPhase(this.phase);
     if (this.phase === "running") this.schedule();
-    else this.sound.level(0);
   }
   newStream() {
     cancelAnimationFrame(this.frameId);
@@ -365,22 +429,73 @@ export class PaperboatScene {
     }
     this.chunks.clear();
     this.shadowAnchor = -Infinity;
-    this.simulation = new BoatSimulation(crypto.getRandomValues(new Uint32Array(1))[0]);
+    this.race = new BoatRace(crypto.getRandomValues(new Uint32Array(1))[0]);
+    this.followed = null;
+    this.updateView(0, true);
     this.phase = "ready";
     this.meter.textContent = "FPS — · ready";
     this.fpsFrames = this.fpsElapsed = 0;
-    this.sound.level(0);
+    this.sound.level(0.14);
     this.onPhase(this.phase);
     this.syncChunks();
     this.updateWorld();
     this.render();
   }
+  private updateView(dt: number, reset = false) {
+    const state = this.simulation.state,
+      blend = reset ? 1 : 1 - Math.exp(-3 * dt);
+    this.viewDistance += (state.distance - this.viewDistance) * blend;
+    this.viewLateral += (state.lateral - this.viewLateral) * blend;
+  }
+  private reportRace() {
+    const order = this.race.order,
+      leader = this.race.boats[order[0]].state.distance;
+    this.onRace({
+      order,
+      gaps: this.race.boats.map((boat) => Math.max(0, leader - boat.state.distance)),
+      followed: this.followed,
+    });
+  }
+  addBoat() {
+    if (this.phase === "ready" || this.disposed) return false;
+    const added = this.race.addBoat();
+    this.lastStats = -1;
+    this.updateWorld();
+    if (this.phase !== "running") this.render();
+    return added;
+  }
+  followBoat(id: number | null) {
+    if (id !== null && !this.race.boats[id]) return;
+    this.followed = id;
+    this.updateView(0, true);
+    this.lastStats = -1;
+    this.syncChunks();
+    this.updateWorld();
+    this.updateCamera();
+    this.render();
+  }
+  setVolume(value: number) {
+    this.sound.setVolume(value);
+    this.music.setVolume(value);
+  }
   async setSound(enabled: boolean) {
-    await this.sound.enable(enabled);
-    this.sound.level(this.phase === "paused" || document.hidden ? 0 : 0.14);
+    const request = ++this.audioRequest;
+    try {
+      await Promise.all([this.sound.enable(enabled), this.music.enable(enabled)]);
+    } catch (error) {
+      if (request !== this.audioRequest) return;
+      await this.sound.enable(false);
+      await this.music.enable(false);
+      throw error;
+    }
+    if (request !== this.audioRequest || this.disposed) return;
+    this.sound.level(0.14);
   }
   dispose() {
     this.disposed = true;
+    this.audioRequest++;
+    this.music.dispose();
+    this.sound.dispose();
     cancelAnimationFrame(this.frameId);
     this.observer.disconnect();
     for (const dispose of this.disposers) dispose();
@@ -394,6 +509,17 @@ export class PaperboatScene {
         else object.material.dispose();
       }
     });
+    for (const visual of this.fleet.slice(1)) {
+      visual.boat.traverse((object) => {
+        if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {
+          object.geometry.dispose();
+          if (Array.isArray(object.material))
+            object.material.forEach((material) => material.dispose());
+          else object.material.dispose();
+        }
+      });
+      visual.wake.geometry.dispose();
+    }
     this.wake.geometry.dispose();
     (this.wake.material as THREE.Material).dispose();
     this.landscape.dispose();
@@ -401,7 +527,6 @@ export class PaperboatScene {
     (this.paperShadow.material as THREE.Material).dispose();
     this.shadowTexture.dispose();
     this.finish.dispose();
-    this.sound.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

@@ -1,0 +1,162 @@
+import { BoatSimulation, FIXED_STEP, type BoatState } from "./physics";
+import { HULL_RADIUS, random } from "./river";
+
+// Closest points on the two centerline segments of capsule hulls.
+export function resolveBoatContact(a: BoatState, b: BoatState) {
+  const da = [Math.cos(a.heading) * 1.3, Math.sin(a.heading) * 1.3];
+  const db = [Math.cos(b.heading) * 1.3, Math.sin(b.heading) * 1.3];
+  const pa = [a.distance - da[0] / 2, a.lateral - da[1] / 2];
+  const pb = [b.distance - db[0] / 2, b.lateral - db[1] / 2];
+  const clamp = (n: number) => Math.max(0, Math.min(1, n));
+  const candidates: number[][] = [];
+  for (const t of [0, 1]) {
+    const x = pa[0] + t * da[0],
+      y = pa[1] + t * da[1];
+    const u = clamp(((x - pb[0]) * db[0] + (y - pb[1]) * db[1]) / 1.69);
+    candidates.push([t, u]);
+    const bx = pb[0] + t * db[0],
+      by = pb[1] + t * db[1];
+    const v = clamp(((bx - pa[0]) * da[0] + (by - pa[1]) * da[1]) / 1.69);
+    candidates.push([v, t]);
+  }
+  const cross = da[0] * db[1] - da[1] * db[0];
+  if (Math.abs(cross) > 1e-8) {
+    const x = pb[0] - pa[0],
+      y = pb[1] - pa[1];
+    const t = (x * db[1] - y * db[0]) / cross,
+      u = (x * da[1] - y * da[0]) / cross;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) candidates.push([t, u]);
+  }
+  let best = Infinity,
+    ta = 0,
+    tb = 0,
+    nx = 0,
+    ny = 0;
+  for (const [t, u] of candidates) {
+    const x = pa[0] + t * da[0] - pb[0] - u * db[0],
+      y = pa[1] + t * da[1] - pb[1] - u * db[1];
+    const d = Math.hypot(x, y);
+    if (d < best) {
+      best = d;
+      ta = t;
+      tb = u;
+      nx = x;
+      ny = y;
+    }
+  }
+  const diameter = HULL_RADIUS * 2;
+  if (best >= diameter) return false;
+  if (best < 1e-8) {
+    nx = a.distance - b.distance;
+    ny = a.lateral - b.lateral;
+    if (Math.hypot(nx, ny) < 1e-8) {
+      nx = 0;
+      ny = 1;
+    }
+  }
+  const length = Math.hypot(nx, ny);
+  nx /= length;
+  ny /= length;
+  const correction = (diameter - best + 1e-5) / 2;
+  a.distance += nx * correction;
+  a.lateral += ny * correction;
+  b.distance -= nx * correction;
+  b.lateral -= ny * correction;
+  const inertia = 0.6;
+  const ax = (ta - 0.5) * da[0] - nx * HULL_RADIUS,
+    ay = (ta - 0.5) * da[1] - ny * HULL_RADIUS;
+  const bx = (tb - 0.5) * db[0] + nx * HULL_RADIUS,
+    by = (tb - 0.5) * db[1] + ny * HULL_RADIUS;
+  const an = ax * ny - ay * nx,
+    bn = bx * ny - by * nx;
+  const approach =
+    (a.speed - b.speed) * nx +
+    (a.sideways - b.sideways) * ny +
+    a.angularVelocity * an -
+    b.angularVelocity * bn;
+  if (approach < 0) {
+    const impulse = (-1.12 * approach) / (2 + (an * an + bn * bn) / inertia);
+    a.speed += nx * impulse;
+    a.sideways += ny * impulse;
+    b.speed -= nx * impulse;
+    b.sideways -= ny * impulse;
+    a.angularVelocity += (an * impulse) / inertia;
+    b.angularVelocity -= (bn * impulse) / inertia;
+    const at = ax * nx + ay * ny,
+      bt = bx * nx + by * ny;
+    const tangent =
+      (a.speed - b.speed) * -ny +
+      (a.sideways - b.sideways) * nx +
+      a.angularVelocity * at -
+      b.angularVelocity * bt;
+    const friction = Math.max(
+      -impulse * 0.08,
+      Math.min(impulse * 0.08, -tangent / (2 + (at * at + bt * bt) / inertia)),
+    );
+    a.speed -= ny * friction;
+    a.sideways += nx * friction;
+    b.speed += ny * friction;
+    b.sideways -= nx * friction;
+    a.angularVelocity += (at * friction) / inertia;
+    b.angularVelocity -= (bt * friction) / inertia;
+  }
+  return true;
+}
+
+export class BoatRace {
+  readonly boats: BoatSimulation[];
+  private accumulator = 0;
+  constructor(private readonly seed: number) {
+    this.boats = [new BoatSimulation(seed, true, true)];
+    this.boats[0].state.lateral = [-1.6, 0, 1.6][Math.floor(random(seed, 0, 320) * 3)];
+  }
+  get order() {
+    return this.boats
+      .map((_, i) => i)
+      .sort((a, b) => this.boats[b].state.distance - this.boats[a].state.distance || a - b);
+  }
+  addBoat() {
+    if (this.boats.length >= 3) return false;
+    const leader = this.boats[this.order[0]],
+      base = leader.state;
+    const boat = new BoatSimulation(this.seed, true, true);
+    const offset = Math.floor(random(this.seed, this.boats.length, 321) * 3);
+    const lanes = [0, 1, 2].map((i) => [-1.6, 0, 1.6][(i + offset) % 3]);
+    for (let behind = 0; behind <= 12; behind += 2.6) {
+      for (const lane of lanes) {
+        boat.state.distance = base.distance - behind;
+        boat.state.lateral = lane;
+        const free = this.boats.every(
+          (other) =>
+            Math.abs(other.state.distance - boat.state.distance) > 2.5 ||
+            Math.abs(other.state.lateral - lane) > 1.15,
+        );
+        const safe = boat.river
+          .nearbyRocks(boat.state.distance)
+          .every(
+            (rock) =>
+              Math.hypot(rock.s - boat.state.distance, rock.lateral - lane) > rock.radius + 1.25,
+          );
+        if (free && safe) {
+          boat.state.speed = base.speed;
+          boat.state.time = base.time;
+          this.boats.push(boat);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  advance(delta: number) {
+    this.accumulator += Math.max(0, delta);
+    while (this.accumulator + 1e-10 >= FIXED_STEP) {
+      for (const boat of this.boats) boat.step(FIXED_STEP);
+      // A few symmetric solver passes separate multi-hull contacts without a rescue force.
+      for (let pass = 0; pass < 3; pass++)
+        for (let i = 0; i < this.boats.length; i++)
+          for (let j = i + 1; j < this.boats.length; j++)
+            resolveBoatContact(this.boats[i].state, this.boats[j].state);
+      this.accumulator -= FIXED_STEP;
+    }
+  }
+}

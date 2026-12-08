@@ -92,3 +92,41 @@ spawn positioning, rejection or relocation. Keep rare obstacles, a 20-unit
 minimum longitudinal gap, and seeded bounded-memory lookup. Rendering and
 collision queries must use the same obstacle grid. Verify phase distribution
 across waterfall cells statistically, not only a few before/after examples.
+
+## Three-boat childhood races
+
+Start with one boat. Once launched, Add boat introduces one more boat alongside
+current racers, up to three total (also allowed while paused). New stream resets
+to one. Identify boats by ivory/blue/coral paper and a compact running order.
+Follow the leader by default; selecting a boat follows it even if it falls behind.
+Keep world chunks bounded around the followed boat; hide racers outside loaded
+terrain rather than teleporting or boosting them.
+
+All boats share the seeded river and fixed simulation timestep. Races use a
+spatially varying current (slower near banks, local eddies), equal hulls and real
+obstacle/boat contact impulses. No predefined fastest color, catch-up boost or
+steering. Resolve capsule hull contacts symmetrically with dissipative impulses
+and yaw response; avoid spawning overlaps or inside obstacles. Pause freezes all
+racers; resumed/new races must not retain old boats or resource allocations.
+This remains a reduced surface-flow model, not full fluid dynamics.
+
+## Shared background sound control
+
+One audio Play/Pause controls both Purrple Cat music and a very quiet stream.
+No separate music switch, no autoplay/network media load before activation.
+Use the ten Bloom tracks sourced from lofi.radio, licensed CC BY 4.0 by Purrple
+Cat; stream directly from the artist’s lofi.radio URLs; keep no music files in the
+repository. Display author/source/license credit. Shuffle
+without repeating until the playlist is exhausted. Audio pause preserves track
+position; game pause/visibility affects only simulation. Route teardown releases
+the player and stream.
+Reduce stream gain to 8% of its previous level and soften impact sounds.
+Playback failures leave a recoverable notice, not a broken 3D scene.
+
+## Independent audio player (latest user direction)
+
+The combined music/quiet-stream player has its own Play/Pause and master volume.
+Game Pause/Resume affects only the simulation; it must not pause audio. Opted-in
+audio can continue in a hidden tab while the race stops rendering. The small
+Music by credit belongs below this player. Player pause keeps the current track
+position; resume does not skip it. Route teardown releases everything.

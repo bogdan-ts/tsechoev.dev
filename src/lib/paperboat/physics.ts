@@ -30,6 +30,7 @@ export class BoatSimulation {
   constructor(
     seed: number,
     private readonly obstacles = true,
+    private readonly spatialFlow = false,
   ) {
     this.river = new River(seed);
   }
@@ -60,10 +61,15 @@ export class BoatSimulation {
       crossCurrent += side * influence * 0.95;
       if (forward < 0 && Math.abs(forward) < radius * 2) crossCurrent += side * influence * 0.35;
     }
+    const lane = state.lateral / (sample.width / 2);
+    const current = this.spatialFlow
+      ? CURRENT * (1 - 0.32 * lane * lane) +
+        0.09 * Math.sin(before * 0.085 + state.lateral * 1.7 + river.seed)
+      : CURRENT;
     const drag = waterCoupling(state.speed);
     const decay = Math.exp(-drag * dt);
     const gravity = (GRAVITY * Math.max(0, -sample.slope)) / metric;
-    state.speed = CURRENT + (state.speed - CURRENT) * decay + (gravity * (1 - decay)) / drag;
+    state.speed = current + (state.speed - current) * decay + (gravity * (1 - decay)) / drag;
     state.sideways += (crossCurrent - state.sideways) * (1 - Math.exp(-1.3 * dt));
     state.distance += (state.speed * dt) / metric;
     state.lateral += state.sideways * dt;

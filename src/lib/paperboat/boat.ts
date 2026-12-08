@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 type Point = [number, number, number];
-export function createPaperBoat() {
+export function createPaperBoat(color = "#f5efdd") {
   const front: Point = [0, 0.35, -1.18],
     back: Point = [0, 0.35, 1.18];
   const left: Point = [-0.61, 0.1, 0],
@@ -34,7 +34,7 @@ export function createPaperBoat() {
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(faces.flat(2), 3));
   geometry.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({
-    color: "#f5efdd",
+    color,
     roughness: 0.74,
     side: THREE.DoubleSide,
     flatShading: true,
