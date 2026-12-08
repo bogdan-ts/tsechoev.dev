@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { type River, random, FALL_CELL } from "./river";
+import { type River, random, FALL_CELL, ROCK_CELL } from "./river";
 import { shadowTexture } from "./miniature";
 import {
   createStoneGeometry,
@@ -384,8 +384,8 @@ export class Landscape {
     grass.receiveShadow = false;
 
     for (
-      let cell = Math.floor(s0 / FALL_CELL) - 1;
-      cell <= Math.floor((s0 + CHUNK_LENGTH) / FALL_CELL);
+      let cell = Math.floor(s0 / ROCK_CELL) - 1;
+      cell <= Math.floor((s0 + CHUNK_LENGTH) / ROCK_CELL);
       cell++
     ) {
       for (const stone of river.rocks(cell)) {

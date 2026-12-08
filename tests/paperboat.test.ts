@@ -33,8 +33,6 @@ describe("procedural paperboat stream", () => {
     const river = new River(42);
     const cells = Array.from({ length: 150 }, (_, i) => i);
     expect(cells.some((i) => river.rocks(i).length === 0)).toBe(true);
-    expect(cells.some((i) => river.rocks(i).some((r) => r.s < river.fall(i).start))).toBe(true);
-    expect(cells.some((i) => river.rocks(i).some((r) => r.s > river.fall(i).end))).toBe(true);
     expect(cells.some((i) => river.fall(i).height < 0.5)).toBe(true);
     expect(cells.some((i) => river.fall(i).height > 1)).toBe(true);
     for (const i of cells) {
@@ -47,6 +45,31 @@ describe("procedural paperboat stream", () => {
     }
     expect(cells.some((i) => river.bank(i * 3, 1).beach > 0.8)).toBe(true);
     expect(cells.some((i) => river.bank(i * 3, 1).beach < 0.1)).toBe(true);
+  });
+  it("scatters rare stones across all waterfall phases with safe spacing", () => {
+    const bins = Array(8).fill(0) as number[];
+    let total = 0;
+    for (let seed = 0; seed < 80; seed++) {
+      const river = new River(seed);
+      const stones = Array.from({ length: 160 }, (_, i) => river.rocks(i)).flat();
+      expect(stones.length).toBeGreaterThan(60);
+      expect(stones.length).toBeLessThan(130);
+      for (let i = 0; i < stones.length; i++) {
+        const stone = stones[i];
+        bins[Math.floor(((stone.s % FALL_CELL) / FALL_CELL) * 8)]++;
+        total++;
+        if (i) expect(stone.s - stones[i - 1].s).toBeGreaterThanOrEqual(20);
+        expect(river.nearbyRocks(stone.s).some((r) => r.id === stone.id)).toBe(true);
+        expect(stone).toEqual(new River(seed).rocks(stone.id)[0]);
+      }
+      const meanGap = (stones[stones.length - 1].s - stones[0].s) / (stones.length - 1);
+      expect(meanGap).toBeGreaterThan(70);
+      expect(meanGap).toBeLessThan(125);
+    }
+    for (const count of bins) {
+      expect(count / total).toBeGreaterThan(0.08);
+      expect(count / total).toBeLessThan(0.17);
+    }
   });
   it("slows naturally after a drop without stopping on calm water", () => {
     const sim = new BoatSimulation(4, false);
