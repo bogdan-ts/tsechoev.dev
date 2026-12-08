@@ -1,0 +1,7 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`preserves seeded terrain geometry for seed 0 1`] = `"18c3384862f520c3bbeda2843d8a1e8c17a23fcee2924b4059055d5eb6c6d4ce"`;
+
+exports[`preserves seeded terrain geometry for seed 42 1`] = `"d33bef665fad08d3bf183bc4e31ee60945d54d894c3c4f3f8312c038442920ab"`;
+
+exports[`preserves seeded terrain geometry for seed 4294967295 1`] = `"4896e29a9bd8db648ac53cd562ecc53ebad3dd02931688fc0edfd3889b5a36fd"`;

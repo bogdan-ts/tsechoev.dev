@@ -185,3 +185,20 @@ toggle size. Simple must not override header spacing or remove its border.
 Switching versions or opening Atlas must not move the header at desktop or
 mobile widths, in either saved theme. Keep Terminal's current header as the
 reference; document typography below it remains unchanged.
+
+## Code-audit regression contract — December 8, 2026
+
+- Theme commands are case-insensitive end to end: parser, document theme and persistence agree.
+- If browser storage is readable but not writable, the current user selection still takes effect in memory. Successful writes restore normal persisted/cross-tab behavior.
+- Paperboat orbit has one primary pointer owner; secondary touches, unrelated pointer endings and non-primary buttons do not move or terminate that gesture.
+- Wake sampling may reuse shared stations, but output vertices and procedural seeds remain unchanged.
+- Scene disposal releases the directional light's shadow render targets explicitly.
+- Pull requests run validation without publishing Pages; only main can deploy, and PR runs cannot cancel a main deployment.
+
+### Paperboat React/TypeScript lifecycle
+
+- Keep the approved HUD markup/styles and all game/audio semantics unchanged during the code audit.
+- Browser resource ownership and imperative engine commands belong to a dedicated hook, not the presentation component.
+- Late callbacks/promises from an obsolete or unmounted scene must not update the current UI.
+- Racing telemetry updates must not reconcile unrelated heading, game-button and audio-player subtrees when their props are unchanged.
+- Engine cleanup must be idempotent and no commands may revive a disposed scene.

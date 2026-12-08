@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { BOAT_PALETTE } from "./config";
+import { writeWake } from "./wake";
 import { BoatRace } from "./race";
 import { createPaperBoat } from "./boat";
 import { Landscape, CHUNK_COUNT, CHUNK_LENGTH, type RiverChunk } from "./landscape";
@@ -7,7 +9,11 @@ import { PaperboatMusic } from "./music";
 import { StreamSound } from "./sound";
 import { MiniatureFinish, shadowTexture } from "./miniature";
 
-export type RaceView = { order: number[]; gaps: number[]; followed: number | null };
+export type RaceView = Readonly<{
+  order: readonly number[];
+  gaps: readonly number[];
+  followed: number | null;
+}>;
 export type Phase = "ready" | "running" | "paused";
 export class PaperboatScene {
   private readonly renderer: THREE.WebGLRenderer;
@@ -38,7 +44,7 @@ export class PaperboatScene {
     positions: Float32Array;
   }> = [];
   private get simulation() {
-    return this.race.boats[this.followed ?? this.race.order[0]];
+    return this.followed === null ? this.race.leader : this.race.boats[this.followed];
   }
   private phase: Phase = "ready";
   private frameId = 0;
@@ -49,10 +55,12 @@ export class PaperboatScene {
   private angle = 0.62;
   private orbitVelocity = 0;
   private dragging = false;
+  private pointerId: number | null = null;
   private pointerX = 0;
   private pointerTime = 0;
   private readonly disposers: Array<() => void> = [];
   private readonly wake: THREE.LineSegments;
+  private readonly wakeSamples = new Float64Array(75);
   private readonly wakePositions = new Float32Array(2 * 24 * 2 * 3);
 
   constructor(
@@ -137,8 +145,8 @@ export class PaperboatScene {
       wake: this.wake,
       positions: this.wakePositions,
     });
-    for (const color of ["#a9d8e5", "#e9b5a3"]) {
-      const boat = createPaperBoat(color),
+    for (const palette of BOAT_PALETTE.slice(1)) {
+      const boat = createPaperBoat(palette.hull),
         shadow = this.paperShadow.clone(),
         wake = this.wake.clone();
       wake.geometry = this.wake.geometry.clone();
@@ -150,6 +158,8 @@ export class PaperboatScene {
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
     this.listen(canvas, "pointerdown", (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0 || this.pointerId !== null) return;
+      this.pointerId = event.pointerId;
       this.dragging = true;
       this.pointerX = event.clientX;
       this.pointerTime = event.timeStamp;
@@ -157,7 +167,7 @@ export class PaperboatScene {
       canvas.setPointerCapture(event.pointerId);
     });
     this.listen(canvas, "pointermove", (event: PointerEvent) => {
-      if (!this.dragging) return;
+      if (!this.dragging || event.pointerId !== this.pointerId) return;
       const delta = Math.max(-35, Math.min(35, event.clientX - this.pointerX));
       this.pointerX = event.clientX;
       const elapsed = Math.max(
@@ -171,7 +181,9 @@ export class PaperboatScene {
       this.updateCamera();
       if (this.phase !== "running") this.render();
     });
-    const release = () => {
+    const release = (event: PointerEvent) => {
+      if (event.pointerId !== this.pointerId) return;
+      this.pointerId = null;
       this.dragging = false;
     };
     this.listen(canvas, "pointerup", release);
@@ -301,17 +313,16 @@ export class PaperboatScene {
       );
       visual.shadow.position.set(x, y + 0.012, z);
       visual.shadow.rotation.z = visual.boat.rotation.y;
-      let vertex = 0;
-      for (const side of [-1, 1])
-        for (let i = 0; i < 24; i++)
-          for (const edge of [0, 1]) {
-            const behind = 0.75 + (i + edge) * 0.17,
-              p = river.sample(boatState.distance - behind);
-            visual.positions[vertex++] =
-              p.x + boatState.lateral - originX + side * (0.18 + behind * 0.16);
-            visual.positions[vertex++] = p.y - originY + 0.017;
-            visual.positions[vertex++] = this.viewDistance - boatState.distance + behind;
-          }
+      writeWake(
+        river,
+        boatState.distance,
+        boatState.lateral,
+        originX,
+        originY,
+        this.viewDistance,
+        visual.positions,
+        this.wakeSamples,
+      );
       visual.wake.geometry.attributes.position.needsUpdate = true;
     }
     this.landscape.waterMaterial.uniforms.uTime.value = state.time;
@@ -394,13 +405,14 @@ export class PaperboatScene {
     this.schedule();
   };
   launch() {
+    if (this.disposed) return;
     this.phase = "running";
     this.lastFrame = 0;
     this.onPhase(this.phase);
     this.schedule();
   }
   togglePause() {
-    if (this.phase === "ready") return;
+    if (this.disposed || this.phase === "ready") return;
     this.phase = this.phase === "running" ? "paused" : "running";
     cancelAnimationFrame(this.frameId);
     this.frameId = 0;
@@ -409,6 +421,7 @@ export class PaperboatScene {
     if (this.phase === "running") this.schedule();
   }
   newStream() {
+    if (this.disposed) return;
     cancelAnimationFrame(this.frameId);
     this.frameId = 0;
     this.lastFrame = 0;
@@ -458,6 +471,7 @@ export class PaperboatScene {
     return added;
   }
   followBoat(id: number | null) {
+    if (this.disposed) return;
     if (id !== null && !this.race.boats[id]) return;
     this.followed = id;
     this.cameraMoving = true;
@@ -470,10 +484,12 @@ export class PaperboatScene {
     this.schedule();
   }
   setVolume(value: number) {
+    if (this.disposed) return;
     this.sound.setVolume(value);
     this.music.setVolume(value);
   }
   async setSound(enabled: boolean) {
+    if (this.disposed) return;
     const request = ++this.audioRequest;
     try {
       await Promise.all([this.sound.enable(enabled), this.music.enable(enabled)]);
@@ -487,6 +503,7 @@ export class PaperboatScene {
     this.sound.level(0.14);
   }
   dispose() {
+    if (this.disposed) return;
     this.disposed = true;
     this.audioRequest++;
     this.music.dispose();
@@ -521,6 +538,7 @@ export class PaperboatScene {
     this.paperShadow.geometry.dispose();
     (this.paperShadow.material as THREE.Material).dispose();
     this.shadowTexture.dispose();
+    this.sunlight.shadow.dispose();
     this.finish.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

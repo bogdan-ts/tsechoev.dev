@@ -67,15 +67,8 @@ export function useTerminal() {
       }
       if (result?.kind === "clear") stopAudio();
       dispatch({ type: "run", command });
-      if (/^theme(?:\s+(dark|light))?\s*$/.test(command.trim())) {
-        const requested = command.trim().split(/\s+/)[1];
-        setTheme(
-          requested === "dark" || requested === "light"
-            ? requested
-            : readTheme() === "dark"
-              ? "light"
-              : "dark",
-        );
+      if (result?.kind === "theme") {
+        setTheme(result.theme ?? (readTheme() === "dark" ? "light" : "dark"));
       }
       setInput("");
       historyIndex.current = null;

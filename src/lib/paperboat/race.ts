@@ -1,8 +1,12 @@
+import { MAX_BOATS } from "./config";
 import { BoatSimulation, FIXED_STEP, type BoatState } from "./physics";
 import { HULL_RADIUS, random } from "./river";
 
 // Closest points on the two centerline segments of capsule hulls.
 export function resolveBoatContact(a: BoatState, b: BoatState) {
+  // Bounding circles reject distant pairs before allocating capsule candidates.
+  const reach = 1.3 + HULL_RADIUS * 2;
+  if ((a.distance - b.distance) ** 2 + (a.lateral - b.lateral) ** 2 >= reach ** 2) return false;
   const da = [Math.cos(a.heading) * 1.3, Math.sin(a.heading) * 1.3];
   const db = [Math.cos(b.heading) * 1.3, Math.sin(b.heading) * 1.3];
   const pa = [a.distance - da[0] / 2, a.lateral - da[1] / 2];
@@ -110,14 +114,21 @@ export class BoatRace {
     this.boats = [new BoatSimulation(seed, true, true)];
     this.boats[0].state.lateral = [-1.6, 0, 1.6][Math.floor(random(seed, 0, 320) * 3)];
   }
+  get leader() {
+    let leader = this.boats[0];
+    for (let i = 1; i < this.boats.length; i++) {
+      if (this.boats[i].state.distance > leader.state.distance) leader = this.boats[i];
+    }
+    return leader;
+  }
   get order() {
     return this.boats
       .map((_, i) => i)
       .sort((a, b) => this.boats[b].state.distance - this.boats[a].state.distance || a - b);
   }
   addBoat() {
-    if (this.boats.length >= 3) return false;
-    const leader = this.boats[this.order[0]],
+    if (this.boats.length >= MAX_BOATS) return false;
+    const leader = this.leader,
       base = leader.state;
     const boat = new BoatSimulation(this.seed, true, true);
     const offset = Math.floor(random(this.seed, this.boats.length, 321) * 3);

@@ -284,3 +284,36 @@ test("boat follow glides on pause without advancing the race", async ({ page }) 
   await page.mouse.up();
   expect(Math.abs(Number(await canvas.getAttribute("data-orbit")) - angle)).toBeGreaterThan(0.15);
 });
+
+test("orbit ignores secondary touches and right clicks", async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto("/paperboat/?seed=8");
+  await expect(page.getByRole("button", { name: "Launch boat" })).toBeVisible({ timeout: 30000 });
+  const result = await page.locator("main canvas").evaluate((element) => {
+    const canvas = element as HTMLCanvasElement;
+    // Synthetic events exercise pointer ownership without requesting native capture.
+    canvas.setPointerCapture = () => {};
+    const send = (type: string, id: number, x: number, primary: boolean, button = 0) =>
+      canvas.dispatchEvent(
+        new PointerEvent(type, { pointerId: id, clientX: x, isPrimary: primary, button }),
+      );
+    const initial = canvas.dataset.orbit;
+    send("pointerdown", 7, 100, true, 2);
+    send("pointermove", 7, 130, true, 2);
+    const right = canvas.dataset.orbit;
+    send("pointerup", 7, 130, true, 2);
+    send("pointerdown", 1, 100, true);
+    send("pointerdown", 2, 200, false);
+    send("pointermove", 2, 230, false);
+    send("pointerup", 2, 230, false);
+    const secondary = canvas.dataset.orbit;
+    send("pointermove", 1, 130, true);
+    const primary = canvas.dataset.orbit;
+    send("pointerup", 1, 130, true);
+    return { initial, right, secondary, primary };
+  });
+  expect(result.right).toBe(result.initial);
+  expect(result.secondary).toBe(result.initial);
+  expect(result.primary).not.toBe(result.initial);
+  await expect(page.locator('output[aria-label="Render frames per second"]')).toHaveCount(0);
+});
