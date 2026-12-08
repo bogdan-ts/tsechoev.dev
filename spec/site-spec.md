@@ -228,3 +228,11 @@ reference; document typography below it remains unchanged.
 - Resolve fleet contacts in the same world-space position and orientation as the rendered boats, including river bends; convert corrected positions/velocities back to river coordinates.
 - Three-boat piles converge without leaving visible intersections. Preserve smooth rendering, deterministic stepping and the symmetric-contact torque regression.
 - Regression checks compare independently projected visible hull polygons throughout multi-seed races at interpolated render times.
+
+## Cloudflare Web Analytics — December 8, 2026
+
+- Load the supplied public Cloudflare beacon token once from the root layout using a non-blocking module script after hydration.
+- Include all site routes, including direct entry to Paperboat and client-side navigation. Keep Cloudflare's built-in SPA measurement enabled; do not emit duplicate manual pageviews.
+- Do not require Cloudflare API credentials, move hosting/DNS, add a cookie banner or bypass visitors' analytics blockers.
+- A blocked/unavailable beacon must not prevent rendering or navigation.
+- Browser tests stub the external module: verify configuration, one execution across navigation, and graceful failure without sending real test analytics.
