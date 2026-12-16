@@ -19,3 +19,7 @@ Refine the existing terminal portfolio and Simple document, not their visual ide
 - `e2e/site-design.spec.ts` covers initial/long/short/cleared terminal output, prompt recovery, profile anchors and download discovery, contact targets, navigation sizing and reduced-motion controls in both themes.
 - Existing terminal, Simple, shared-header, globe and accessibility coverage protects retained behavior.
 - Re-run Impeccable critique independently after changes and inspect responsive rendering before merge.
+
+## Final refinement after independent review
+
+The post-fix review identified four non-blocking improvements: first-screen access to typing, touch targets for commands/theme, and missing keyboard documentation. A visible Type a command action now reaches and focuses the prompt; command and theme targets are at least 44px; the command hit area extends across its row without changing its accessible name; help documents completion/history and editing/cancellation shortcuts. Shared header Tab outlines are verified in both themes and viewport projects. Fourteen focused browser checks pass after these refinements.

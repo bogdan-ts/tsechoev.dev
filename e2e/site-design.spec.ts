@@ -9,7 +9,19 @@ for (const theme of ["dark", "light"] as const) {
     const screen = page.locator(".terminal-screen");
     await expect.poll(() => screen.evaluate((element) => element.scrollTop)).toBe(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-    await page.getByRole("button", { name: "experience", exact: true }).click();
+    const type = page.getByRole("button", { name: "Type a command", exact: true });
+    await expect(type).toBeInViewport();
+    await type.click();
+    await expect(page.getByRole("textbox")).toBeFocused();
+    await expect(page.getByRole("textbox")).toBeInViewport();
+    await page.getByRole("textbox").fill("help");
+    await page.getByRole("textbox").press("Enter");
+    await expect(page.getByText(/Tab completes a matching command/)).toBeInViewport();
+    await page
+      .locator(".command-output")
+      .last()
+      .getByRole("button", { name: "experience", exact: true })
+      .click();
     const output = page.locator(".command-output").last();
     await expect(output.getByRole("heading", { name: "Experience", exact: true })).toBeInViewport();
     await expect(output.locator("article").first()).toBeInViewport();

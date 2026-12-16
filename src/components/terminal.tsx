@@ -29,6 +29,10 @@ export function Terminal() {
     status,
   } = useTerminal();
 
+  function reachPrompt() {
+    if (screenRef.current) screenRef.current.scrollTop = screenRef.current.scrollHeight;
+    inputRef.current?.focus({ preventScroll: true });
+  }
   return (
     <main className="workspace" data-theme={theme} onClick={focusPrompt}>
       <section className="terminal-window" aria-label="Interactive portfolio terminal">
@@ -40,7 +44,7 @@ export function Terminal() {
             aria-label="Command output"
             tabIndex={0}
           >
-            {showWelcome && <Welcome onCommand={run} />}
+            {showWelcome && <Welcome onCommand={run} onPrompt={reachPrompt} />}
             {entries.map((entry, index) => (
               <div
                 className="transcript-entry"
@@ -101,14 +105,7 @@ export function Terminal() {
             )}
           </div>
           {entries.length > 0 && (
-            <button
-              className="terminal-prompt-shortcut"
-              type="button"
-              onClick={() => {
-                if (screenRef.current) screenRef.current.scrollTop = screenRef.current.scrollHeight;
-                inputRef.current?.focus({ preventScroll: true });
-              }}
-            >
+            <button className="terminal-prompt-shortcut" type="button" onClick={reachPrompt}>
               Back to prompt
             </button>
           )}

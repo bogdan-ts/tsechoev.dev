@@ -1,7 +1,7 @@
 import { profile } from "../lib/profile";
 import { CommandList, type CommandActionProps } from "./command-list";
 
-export function Welcome({ onCommand }: CommandActionProps) {
+export function Welcome({ onCommand, onPrompt }: CommandActionProps & { onPrompt?: () => void }) {
   return (
     <div className="welcome">
       <div className="intro">
@@ -13,6 +13,11 @@ export function Welcome({ onCommand }: CommandActionProps) {
           I build SaaS products and AI tools with React, TypeScript, Python and PostgreSQL.
         </p>
       </div>
+      {onPrompt && (
+        <button className="terminal-type-command" type="button" onClick={onPrompt}>
+          Type a command
+        </button>
+      )}
       <div className="welcome-help">
         <p className="section-label">Available commands:</p>
         <CommandList onCommand={onCommand} />
