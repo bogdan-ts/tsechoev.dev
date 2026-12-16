@@ -124,6 +124,9 @@ export function usePaperboat(host: RefObject<HTMLDivElement | null>) {
   const addBoat = useCallback(() => {
     engine.current?.addBoat();
   }, []);
+  const removeLastBoat = useCallback(() => {
+    engine.current?.removeLastBoat();
+  }, []);
   const followBoat = useCallback((id: number | null) => {
     engine.current?.followBoat(id);
   }, []);
@@ -142,5 +145,6 @@ export function usePaperboat(host: RefObject<HTMLDivElement | null>) {
     newStream,
     addBoat,
     followBoat,
+    removeLastBoat,
   };
 }

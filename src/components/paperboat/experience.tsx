@@ -1,7 +1,7 @@
 "use client";
 import { useId, useRef } from "react";
 import { usePaperboat } from "../../hooks/use-paperboat";
-import { BackgroundAudio, GameControls, PaperboatHeading, RaceControls } from "./hud";
+import { CameraHelp, BackgroundAudio, GameControls, PaperboatHeading, RaceControls } from "./hud";
 import styles from "./paperboat.module.css";
 
 export function PaperboatExperience() {
@@ -23,7 +23,13 @@ export function PaperboatExperience() {
         buttons to choose which boat to follow. Music has its own controls.
       </p>
       <PaperboatHeading phase={game.phase} />
-      <RaceControls race={game.race} active={active} onFollow={game.followBoat} />
+      <RaceControls
+        race={game.race}
+        active={active}
+        onFollow={game.followBoat}
+        onRemove={game.removeLastBoat}
+      />
+      {(game.phase === "ready" || active) && <CameraHelp />}
       {game.phase === "error" && (
         <div className={styles.failure} role="alert">
           <p>{game.error}</p>

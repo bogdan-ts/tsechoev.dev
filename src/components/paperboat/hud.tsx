@@ -1,5 +1,5 @@
 import { BOAT_PALETTE, MAX_BOATS } from "../../lib/paperboat/config";
-import { memo, useId } from "react";
+import { memo, useId, useState } from "react";
 import type { RaceView } from "../../lib/paperboat/scene";
 import type { PaperboatPhase } from "../../hooks/use-paperboat";
 import styles from "./paperboat.module.css";
@@ -50,10 +50,12 @@ export function RaceControls({
   race,
   active,
   onFollow,
+  onRemove,
 }: {
   race: RaceView;
   active: boolean;
   onFollow: (id: number | null) => void;
+  onRemove: () => void;
 }) {
   const descriptionId = useId();
   return (
@@ -126,6 +128,25 @@ export function RaceControls({
               </li>
             ))}
           </ol>
+          <button
+            type="button"
+            className={styles.undoBoat}
+            onClick={onRemove}
+            aria-label="Remove last boat"
+            title="Undo last boat"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14" strokeLinecap="round" />
+            </svg>
+          </button>
         </nav>
       )}
     </>
@@ -247,3 +268,35 @@ export const BackgroundAudio = memo(function BackgroundAudio({
     </section>
   );
 });
+
+export function CameraHelp() {
+  const [hint, setHint] = useState(true);
+  return (
+    <aside className={styles.cameraHelp} aria-label="Camera help">
+      {hint && (
+        <div className={styles.dragHint}>
+          <span>Drag to look around</span>
+          <button type="button" aria-label="Dismiss camera hint" onClick={() => setHint(false)}>
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 16 16"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path d="m4 4 8 8m0-8-8 8" />
+            </svg>
+          </button>
+        </div>
+      )}
+      <details>
+        <summary>Controls</summary>
+        <p>
+          Drag to rotate. Select a colored boat to follow it; the target follows the leader. Minus
+          removes the last added boat without changing the stream. Focus the river and use arrow
+          keys to rotate, or Space to launch and pause. Music plays independently.
+        </p>
+      </details>
+    </aside>
+  );
+}

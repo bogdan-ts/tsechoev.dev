@@ -178,6 +178,12 @@ export class BoatRace {
     }
     return false;
   }
+  removeLastBoat() {
+    if (this.boats.length <= 1) return false;
+    this.boats.pop();
+    this.previous.pop();
+    return true;
+  }
   renderState(id: number): Readonly<BoatState> {
     const current = this.boats[id]?.state,
       previous = this.previous[id];

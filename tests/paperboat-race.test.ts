@@ -117,3 +117,19 @@ it("selects the leader without changing stable tie order", () => {
   expect(race.leader).toBe(race.boats[2]);
   expect(race.leader).toBe(race.boats[race.order[0]]);
 });
+
+it("undoes the last addition without resetting the surviving boat or interpolation", () => {
+  const race = new BoatRace(8);
+  race.advance(20.005);
+  race.addBoat();
+  race.addBoat();
+  const before = { ...race.boats[0].state };
+  expect(race.removeLastBoat()).toBe(true);
+  expect(race.boats).toHaveLength(2);
+  expect(race.removeLastBoat()).toBe(true);
+  expect(race.boats[0].state).toEqual(before);
+  expect(race.removeLastBoat()).toBe(false);
+  expect(() => race.renderState(1)).toThrow();
+  expect(race.addBoat()).toBe(true);
+  expect(race.renderState(1).distance).toBe(race.boats[1].state.distance);
+});

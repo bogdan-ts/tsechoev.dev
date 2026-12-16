@@ -90,7 +90,7 @@ test("WebGL failure preserves navigation and gives a readable retry", async ({ p
   await expect(page.getByRole("link", { name: "Terminal", exact: true })).toBeVisible();
 });
 
-test("three boats race, share pause, can be followed and reset", async ({ page }) => {
+test("three boats race, share pause, can be followed and reset", async ({ page }, testInfo) => {
   test.setTimeout(180000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -114,7 +114,7 @@ test("three boats race, share pause, can be followed and reset", async ({ page }
   if (!pauseBox || !resetBox) throw new Error("Missing race controls");
   expect(Math.abs(pauseBox.y - resetBox.y)).toBeLessThan(3);
   expect(resetBox.x - (pauseBox.x + pauseBox.width)).toBeLessThan(20);
-  const paused = await canvas.getAttribute("data-racers");
+  let paused = await canvas.getAttribute("data-racers");
   await page.waitForTimeout(500);
   expect(await canvas.getAttribute("data-racers")).toBe(paused);
   await page.getByRole("button", { name: "Follow boat 3", exact: true }).click();
@@ -122,8 +122,25 @@ test("three boats race, share pause, can be followed and reset", async ({ page }
     "aria-pressed",
     "true",
   );
+  const survivor = JSON.parse((await canvas.getAttribute("data-racers")) ?? "[]")[0];
+  await page.getByRole("button", { name: "Remove last boat", exact: true }).click();
+  await expect(canvas).toHaveAttribute("data-boats", "2");
+  expect(JSON.parse((await canvas.getAttribute("data-racers")) ?? "[]")[0]).toEqual(survivor);
+  await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Follow leader", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Add boat", exact: true }).click();
+  await page.getByText("Controls", { exact: true }).click();
+  await expect(page.getByText(/Minus removes the last added boat/)).toBeVisible();
+  await page.getByText("Controls", { exact: true }).click();
+  await page.getByRole("button", { name: "Dismiss camera hint" }).click();
+  await expect(page.getByText("Drag to look around", { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("paperboat-polish.png") });
   await page.getByRole("button", { name: "Follow leader", exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  paused = await canvas.getAttribute("data-racers");
   await page.getByRole("button", { name: "Resume", exact: true }).click();
   await expect.poll(() => canvas.getAttribute("data-racers"), { timeout: 20000 }).not.toBe(paused);
   await page.getByRole("button", { name: "New stream", exact: true }).click();

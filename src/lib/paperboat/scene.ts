@@ -486,6 +486,12 @@ export class PaperboatScene {
     if (this.phase !== "running") this.render();
     return added;
   }
+  removeLastBoat() {
+    if (this.disposed || !this.race.removeLastBoat()) return;
+    if (this.followed !== null && this.followed >= this.race.boats.length) this.followed = null;
+    this.cameraBoat = Math.min(this.cameraBoat, this.race.boats.length - 1);
+    this.followBoat(this.followed);
+  }
   followBoat(id: number | null) {
     if (this.disposed) return;
     if (id !== null && !this.race.boats[id]) return;
