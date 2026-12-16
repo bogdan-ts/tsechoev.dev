@@ -294,9 +294,9 @@ export function CameraHelp() {
       <details>
         <summary>Controls</summary>
         <p>
-          Drag to rotate. Select a colored boat to follow it; the target follows the leader. Minus
-          removes the last added boat without changing the stream. Focus the river and use arrow
-          keys to rotate, or Space to launch and pause. Music plays independently.
+          Drag to rotate. Select a colored boat to follow it; the target follows the leader. The
+          trash button below each boat removes it without changing the stream. Focus the river and
+          use arrow keys to rotate, or Space to launch and pause. Music plays independently.
         </p>
       </details>
     </aside>
