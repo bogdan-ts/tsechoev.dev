@@ -106,7 +106,7 @@ test("three boats race, share pause, can be followed and reset", async ({ page }
   await page.getByRole("button", { name: "Add boat", exact: true }).click();
   await page.getByRole("button", { name: "Add boat", exact: true }).click();
   await expect(canvas).toHaveAttribute("data-boats", "3");
-  await expect(page.getByRole("button", { name: "3 / 3 boats" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Add boat", exact: true })).toHaveCount(0);
   const pauseBox = await page.getByRole("button", { name: "Resume", exact: true }).boundingBox();
   const resetBox = await page
     .getByRole("button", { name: "New stream", exact: true })
@@ -123,10 +123,13 @@ test("three boats race, share pause, can be followed and reset", async ({ page }
     "true",
   );
   const survivor = JSON.parse((await canvas.getAttribute("data-racers")) ?? "[]")[0];
+  await expect(page.getByRole("button", { name: "Remove boat 2", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Follow boat 2", exact: true }).click();
   await page.getByRole("button", { name: "Remove boat 2", exact: true }).click();
   await expect(canvas).toHaveAttribute("data-boats", "2");
   expect(JSON.parse((await canvas.getAttribute("data-racers")) ?? "[]")[0]).toEqual(survivor);
   await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Follow boat 3", exact: true }).click();
   await expect(page.getByRole("button", { name: "Follow boat 3", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -138,17 +141,22 @@ test("three boats race, share pause, can be followed and reset", async ({ page }
     "aria-pressed",
     "true",
   );
+  await page.getByRole("button", { name: "Follow boat 1", exact: true }).click();
   await page.getByRole("button", { name: "Remove boat 1", exact: true }).click();
   await expect(canvas).toHaveAttribute("data-boats", "1");
   await expect(page.getByRole("button", { name: /^Remove boat/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Add boat", exact: true }).click();
   await page.getByRole("button", { name: "Add boat", exact: true }).click();
-  await page.getByText("Controls", { exact: true }).click();
-  await expect(page.getByText(/trash button below each boat/)).toBeVisible();
-  await page.getByText("Controls", { exact: true }).click();
-  await page.getByRole("button", { name: "Dismiss camera hint" }).click();
+  await page.getByLabel("Music controls", { exact: true }).click();
+  await expect(page.getByRole("slider", { name: "Audio volume" })).toBeVisible();
+  await page.getByLabel("Help", { exact: true }).click();
+  await expect(page.getByRole("slider", { name: "Audio volume" })).toHaveCount(0);
+  await expect(page.getByText(/Select a boat to reveal its trash button/)).toBeVisible();
+  await page.getByLabel("Help", { exact: true }).click();
+
   await expect(page.getByText("Drag to look around", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Follow boat 2", exact: true }).click();
   await page.screenshot({ path: testInfo.outputPath("paperboat-polish.png") });
   await page.getByRole("button", { name: "Follow leader", exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -188,6 +196,8 @@ test("audio player mixes a quiet stream, stays independent of race pause and con
   await page.goto("/paperboat/?seed=8");
   await expect(page.getByRole("button", { name: "Launch boat" })).toBeVisible({ timeout: 30000 });
   expect(requests).toBe(0);
+  await expect(page.getByRole("slider", { name: "Audio volume" })).toHaveCount(0);
+  await page.getByLabel("Music controls", { exact: true }).click();
   await page.getByRole("button", { name: "Play audio", exact: true }).click();
   await expect
     .poll(

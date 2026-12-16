@@ -83,3 +83,24 @@ test("Paperboat link works without JavaScript and the header fits at 320px", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await context.close();
 });
+
+test("fullscreen keeps the HUD and disclosures inside the river", async ({ page }, testInfo) => {
+  test.setTimeout(120000);
+  await page.goto("/paperboat/?seed=8");
+  await expect(page.getByRole("button", { name: "Launch boat" })).toBeVisible({ timeout: 30000 });
+  const world = page.getByRole("main");
+  await world.evaluate((element) => element.requestFullscreen());
+  expect(await page.evaluate(() => document.fullscreenElement?.tagName)).toBe("MAIN");
+  await page.getByRole("button", { name: "Launch boat" }).click();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.getByLabel("Music controls", { exact: true }).click();
+  await expect(page.getByRole("slider", { name: "Audio volume" })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "CC BY 4.0" })).toBeInViewport();
+  await page.getByLabel("Help", { exact: true }).click();
+  await expect(page.getByText(/Select a boat to reveal its trash button/)).toBeInViewport();
+  await page.getByLabel("Help", { exact: true }).click();
+  await page.screenshot({ path: testInfo.outputPath("paperboat-fullscreen.png") });
+  await page.evaluate(() => document.exitFullscreen());
+  expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+  await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeInViewport();
+});

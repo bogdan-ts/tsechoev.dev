@@ -390,56 +390,86 @@
   min-height: 24px;
   line-height: 24px;
 }
+/* Secondary tools share one quiet corner; their content opens only on request. */
 .cameraHelp {
   position: absolute;
-  top: 218px;
-  left: 32px;
-  max-width: 260px;
-  font-size: 12px;
-  line-height: 1.6;
+  right: 112px;
+  bottom: max(20px, env(safe-area-inset-bottom));
   color: #233f37;
-  text-shadow: 0 1px 5px #f7f3e5;
+  font-size: 13px;
 }
-.dragHint {
+.cameraHelp summary,
+.audioPlayer summary {
+  cursor: pointer;
+  list-style: none;
   display: flex;
   align-items: center;
-  gap: 4px;
-}
-.dragHint button {
-  display: grid;
-  place-items: center;
+  justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
 }
-.cameraHelp summary {
-  cursor: pointer;
-  min-height: 44px;
-  display: list-item;
-  align-content: center;
-  width: fit-content;
+.cameraHelp summary::-webkit-details-marker,
+.audioPlayer summary::-webkit-details-marker {
+  display: none;
 }
-.cameraHelp details[open] {
+.cameraHelp p,
+.audioPanel {
+  position: absolute;
+  bottom: 52px;
+  right: 0;
+  width: min(260px, calc(100vw - 48px));
+  margin: 0;
+  padding: 16px;
   background: #faf6e9;
-  padding: 0 12px 12px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px #233f3726;
+  font-size: 12px;
+  line-height: 1.7;
 }
 .cameraHelp p {
-  margin: 0;
+  right: -88px;
 }
-.cameraHelp button:focus-visible,
-.cameraHelp summary:focus-visible {
+.cameraHelp summary:focus-visible,
+.audioPlayer summary:focus-visible {
   outline: 2px solid #385446;
   outline-offset: 2px;
 }
+.audioPlayer {
+  width: auto;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  right: 20px;
+  text-shadow: none;
+}
+.audioPlayer summary {
+  gap: 6px;
+  font-size: 12px;
+}
+.audioPlayer summary span {
+  font-size: 10px;
+}
+.controls {
+  padding-right: 160px;
+  grid-template-columns: auto auto;
+  justify-content: start;
+}
+.controls .start {
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+}
 @media (max-width: 600px) {
+  .controls {
+    padding-right: 12px;
+    padding-bottom: max(68px, env(safe-area-inset-bottom));
+  }
   .cameraHelp {
-    top: 208px;
-    left: 20px;
-    max-width: 240px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    right: 108px;
+  }
+  .audioPlayer {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    right: 16px;
   }
   .race {
     gap: 10px;
