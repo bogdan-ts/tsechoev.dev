@@ -17,7 +17,7 @@ export function CommandList({ onCommand }: CommandActionProps) {
   return (
     <div className="command-list">
       {commandGroups.map(({ label, names }) => (
-        <section className="command-group" aria-label={`${label} commands`} key={label}>
+        <div className="command-group" key={label}>
           <h2>{label}</h2>
           {commands
             .filter(({ name }) => (names as readonly string[]).includes(name))
@@ -33,7 +33,7 @@ export function CommandList({ onCommand }: CommandActionProps) {
                 <span>{description}</span>
               </div>
             ))}
-        </section>
+        </div>
       ))}
     </div>
   );

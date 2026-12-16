@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./fixtures";
 
 for (const theme of ["dark", "light"] as const) {
@@ -17,6 +18,7 @@ for (const theme of ["dark", "light"] as const) {
     await page.getByRole("textbox").fill("help");
     await page.getByRole("textbox").press("Enter");
     await expect(page.getByText(/Tab completes a matching command/)).toBeInViewport();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page
       .locator(".command-output")
       .last()
