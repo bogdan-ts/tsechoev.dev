@@ -532,8 +532,14 @@
 }
 
 @media (max-width: 600px) {
-  .world:has(.start) .audioPanel,
-  .world:has(.start) .cameraHelp p {
+  .audioPanel,
+  .cameraHelp p {
     bottom: 148px;
   }
+}
+
+.visibilityToggle,
+.cameraHelp,
+.audioPlayer {
+  z-index: 2;
 }
