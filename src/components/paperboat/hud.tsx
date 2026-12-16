@@ -1,5 +1,5 @@
 import { BOAT_PALETTE, MAX_BOATS } from "../../lib/paperboat/config";
-import { memo, useId, useState } from "react";
+import { memo, useId } from "react";
 import type { RaceView } from "../../lib/paperboat/scene";
 import type { PaperboatPhase } from "../../hooks/use-paperboat";
 import styles from "./paperboat.module.css";
@@ -125,27 +125,36 @@ export function RaceControls({
                     {rank + 1}
                   </span>
                 </button>
-                <button
-                  type="button"
-                  className={styles.removeBoat}
-                  onClick={() => onRemove(id)}
-                  aria-label={`Remove boat ${race.ids[id] + 1}`}
-                  title={`Remove boat ${race.ids[id] + 1}`}
-                >
-                  <svg
-                    width="14"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
+                {race.followed === id && (
+                  <button
+                    type="button"
+                    className={styles.removeBoat}
+                    onClick={(event) => {
+                      const next =
+                        race.order.length > 2
+                          ? event.currentTarget.closest("nav")?.querySelector("button")
+                          : document.querySelector<HTMLElement>("main canvas");
+                      onRemove(id);
+                      next?.focus({ preventScroll: true });
+                    }}
+                    aria-label={`Remove boat ${race.ids[id] + 1}`}
+                    title={`Remove boat ${race.ids[id] + 1}`}
                   >
-                    <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" />
-                  </svg>
-                </button>
+                    <svg
+                      width="14"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" />
+                    </svg>
+                  </button>
+                )}
               </li>
             ))}
           </ol>
@@ -197,15 +206,9 @@ export const GameControls = memo(function GameControls({
           <HudIcon kind="boat" /> Launch boat
         </button>
       )}
-      {active && (
-        <button
-          type="button"
-          className={styles.launch}
-          disabled={boatCount >= MAX_BOATS}
-          onClick={() => onAddBoat()}
-        >
-          <HudIcon kind="boat" />
-          {boatCount >= MAX_BOATS ? `${MAX_BOATS} / ${MAX_BOATS} boats` : "Add boat"}
+      {active && boatCount < MAX_BOATS && (
+        <button type="button" className={styles.launch} onClick={() => onAddBoat()}>
+          <span aria-hidden="true">+</span> Add boat
         </button>
       )}
     </div>
@@ -227,76 +230,63 @@ export const BackgroundAudio = memo(function BackgroundAudio({
   onVolume: (value: number) => void;
 }) {
   return (
-    <section className={styles.audioPlayer} aria-label="Background audio">
-      <p>{track || "Purrple Cat"}</p>
-      <div className={styles.audioControls}>
-        <button
-          type="button"
-          disabled={phase === "loading" || phase === "error"}
-          aria-label={sound ? "Pause audio" : "Play audio"}
-          onClick={() => void onToggle()}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            {sound ? <path d="M6 4h4v16H6zm8 0h4v16h-4z" /> : <path d="m7 4 14 8-14 8z" />}
-          </svg>
-        </button>
-        <input
-          type="range"
-          min="0"
-          max="100"
-          step="1"
-          aria-label="Audio volume"
-          value={Math.round(volume * 100)}
-          onChange={(event) => onVolume(Number(event.target.value) / 100)}
-        />
-      </div>
-      <div className={styles.credit}>
-        <span>
-          Music by{" "}
-          <a href="https://purrplecat.com/" target="_blank" rel="noreferrer">
-            Purrple Cat
-          </a>
-        </span>
-        <span>
-          <a href="https://lofi.radio/" target="_blank" rel="noreferrer">
-            lofi.radio
-          </a>{" "}
-          ·{" "}
-          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
-            CC BY 4.0
-          </a>
-        </span>
-      </div>
-    </section>
+    <details className={styles.audioPlayer} name="paperboat-tools">
+      <summary aria-label="Music controls">Music</summary>
+      <section className={styles.audioPanel} aria-label="Background audio">
+        {track && track !== "Purrple Cat" && <p>{track}</p>}
+        <div className={styles.audioControls}>
+          <button
+            type="button"
+            disabled={phase === "loading" || phase === "error"}
+            aria-label={sound ? "Pause audio" : "Play audio"}
+            onClick={() => void onToggle()}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              {sound ? <path d="M6 4h4v16H6zm8 0h4v16h-4z" /> : <path d="m7 4 14 8-14 8z" />}
+            </svg>
+          </button>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            aria-label="Audio volume"
+            value={Math.round(volume * 100)}
+            onChange={(event) => onVolume(Number(event.target.value) / 100)}
+          />
+        </div>
+        <div className={styles.credit}>
+          <span>
+            Music by{" "}
+            <a href="https://purrplecat.com/" target="_blank" rel="noreferrer">
+              Purrple Cat
+            </a>
+          </span>
+          <span>
+            <a href="https://lofi.radio/" target="_blank" rel="noreferrer">
+              lofi.radio
+            </a>{" "}
+            ·{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0
+            </a>
+          </span>
+        </div>
+      </section>
+    </details>
   );
 });
 
 export function CameraHelp() {
-  const [hint, setHint] = useState(true);
   return (
     <aside className={styles.cameraHelp} aria-label="Camera help">
-      {hint && (
-        <div className={styles.dragHint}>
-          <span>Drag to look around</span>
-          <button type="button" aria-label="Dismiss camera hint" onClick={() => setHint(false)}>
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 16 16"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path d="m4 4 8 8m0-8-8 8" />
-            </svg>
-          </button>
-        </div>
-      )}
-      <details>
-        <summary>Controls</summary>
+      <details name="paperboat-tools">
+        <summary aria-label="Help">?</summary>
         <p>
-          Drag to rotate. Select a colored boat to follow it; the target follows the leader. The
-          trash button below each boat removes it without changing the stream. Focus the river and
-          use arrow keys to rotate, or Space to launch and pause. Music plays independently.
+          Drag to rotate. Select a colored boat to follow it; the target follows the leader. Select
+          a boat to reveal its trash button and remove it without changing the stream. Focus the
+          river and use arrow keys to rotate, or Space to launch and pause. Music plays
+          independently.
         </p>
       </details>
     </aside>
