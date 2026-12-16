@@ -33,7 +33,7 @@ export function useTerminalScroll(entries: readonly TerminalEntry[]) {
     const stopFollowing = () => {
       followLoading = false;
     };
-    const interactions = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    const interactions = ["wheel", "touchstart", "pointerdown", "keydown", "click"] as const;
     const interactionTarget = screen.parentElement ?? screen;
     interactions.forEach((event) =>
       interactionTarget.addEventListener(event, stopFollowing, { passive: true }),

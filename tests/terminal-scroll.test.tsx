@@ -71,7 +71,6 @@ it("aligns long output, stops following after user scrolling and resets on the n
   view.rerender(<Harness entries={[entry]} />);
   expect(screen.scrollTop).toBe(400);
   const back = view.getByRole("button", { name: "Return" });
-  fireEvent.pointerDown(back);
   fireEvent.click(back);
   notify([], {} as ResizeObserver);
   expect(screen.scrollTop).toBe(1300);
