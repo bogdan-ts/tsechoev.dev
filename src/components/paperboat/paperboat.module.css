@@ -498,3 +498,42 @@
   transform: none;
   color: #0d2f23;
 }
+
+.hudLayer {
+  display: contents;
+}
+.hudLayer[hidden] {
+  display: none;
+}
+:global(body:has([data-quiet="true"]) .site-header) {
+  display: none;
+}
+.visibilityToggle {
+  position: absolute;
+  right: 172px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: #233f37;
+  font-size: 11px;
+}
+.visibilityToggle:focus-visible {
+  outline: 2px solid #385446;
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .visibilityToggle {
+    right: auto;
+    left: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 600px) {
+  .world:has(.start) .audioPanel,
+  .world:has(.start) .cameraHelp p {
+    bottom: 148px;
+  }
+}

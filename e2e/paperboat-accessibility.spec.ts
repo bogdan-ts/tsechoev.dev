@@ -104,3 +104,37 @@ test("fullscreen keeps the HUD and disclosures inside the river", async ({ page 
   expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
   await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeInViewport();
 });
+
+test("quiet mode hides everything and restores without resetting the stream", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120000);
+  await page.goto("/paperboat/?seed=8");
+  await expect(page.getByRole("button", { name: "Launch boat" })).toBeVisible({ timeout: 30000 });
+  await page.getByRole("button", { name: "Launch boat" }).click();
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  const world = page.getByRole("main");
+  const canvas = world.locator("canvas");
+  const racers = await canvas.getAttribute("data-racers");
+  await page.getByRole("button", { name: "Hide interface", exact: true }).click();
+  await expect(world).toHaveAttribute("data-quiet", "true");
+  await expect(page.locator(".site-header")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Paperboat" })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("paperboat-quiet.png") });
+  await canvas.press("Escape");
+  await expect(world).toHaveAttribute("data-quiet", "false");
+  await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
+  expect(await canvas.getAttribute("data-racers")).toBe(racers);
+  await page.getByRole("button", { name: "Hide interface", exact: true }).click();
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error("Missing river");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(world).toHaveAttribute("data-quiet", "true");
+  if (testInfo.project.name === "mobile") await canvas.tap();
+  else await canvas.click();
+  await expect(world).toHaveAttribute("data-quiet", "false");
+  await expect(page.locator(".site-header")).toBeVisible();
+});

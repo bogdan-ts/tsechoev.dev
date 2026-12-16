@@ -9,3 +9,5 @@ Preserve the Paperboat title, subtitle, origami selectors and all simulation beh
 - Retain native keyboard-operable disclosures, accessible names, focus indicators and touch targets.
 
 Verification: HUD unit cases, existing fleet/audio browser scenarios updated for progressive disclosure, keyboard/axe checks, desktop/mobile screenshots.
+
+Quiet mode hides the shared header and all HUD while keeping the canvas, simulation and audio mounted. A short click/tap or Escape restores it; dragging does not. Errors remain visible. Fullscreen API entry/exit is covered in Chromium desktop and mobile emulation, not real iOS Safari.
