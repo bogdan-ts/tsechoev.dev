@@ -55,7 +55,7 @@ export function RaceControls({
   race: RaceView;
   active: boolean;
   onFollow: (id: number | null) => void;
-  onRemove: () => void;
+  onRemove: (id: number) => void;
 }) {
   const descriptionId = useId();
   return (
@@ -89,26 +89,26 @@ export function RaceControls({
           </button>
           <ol>
             {race.order.map((id, rank) => (
-              <li key={id}>
+              <li key={race.ids[id]} className={styles.boatChoice}>
                 <button
                   type="button"
-                  aria-label={`Follow boat ${id + 1}`}
+                  aria-label={`Follow boat ${race.ids[id] + 1}`}
                   aria-describedby={`${descriptionId}-${id}`}
-                  title={`Boat ${id + 1} · ${rank === 0 ? "Leading" : `${race.gaps[id].toFixed(1)} m behind`}`}
+                  title={`Boat ${race.ids[id] + 1} · ${rank === 0 ? "Leading" : `${race.gaps[id].toFixed(1)} m behind`}`}
                   aria-pressed={race.followed === id}
                   onClick={() => onFollow(id)}
                 >
                   <svg className={styles.boatToken} viewBox="0 0 32 28" aria-hidden="true">
                     <path
                       d="M3 16 16 20 29 16 23 25H9Z"
-                      fill={BOAT_PALETTE[id].token}
+                      fill={BOAT_PALETTE[race.ids[id]].token}
                       stroke="#526657"
                       strokeWidth="1"
                       strokeLinejoin="round"
                     />
                     <path
                       d="M16 3 6 16l10 4 10-4Z"
-                      fill={BOAT_PALETTE[id].fold}
+                      fill={BOAT_PALETTE[race.ids[id]].fold}
                       stroke="#526657"
                       strokeWidth="1"
                       strokeLinejoin="round"
@@ -125,28 +125,30 @@ export function RaceControls({
                     {rank + 1}
                   </span>
                 </button>
+                <button
+                  type="button"
+                  className={styles.removeBoat}
+                  onClick={() => onRemove(id)}
+                  aria-label={`Remove boat ${race.ids[id] + 1}`}
+                  title={`Remove boat ${race.ids[id] + 1}`}
+                >
+                  <svg
+                    width="14"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" />
+                  </svg>
+                </button>
               </li>
             ))}
           </ol>
-          <button
-            type="button"
-            className={styles.undoBoat}
-            onClick={onRemove}
-            aria-label="Remove last boat"
-            title="Undo last boat"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14" strokeLinecap="round" />
-            </svg>
-          </button>
         </nav>
       )}
     </>

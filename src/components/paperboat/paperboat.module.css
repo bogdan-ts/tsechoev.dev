@@ -392,7 +392,7 @@
 }
 .cameraHelp {
   position: absolute;
-  top: 174px;
+  top: 218px;
   left: 32px;
   max-width: 260px;
   font-size: 12px;
@@ -437,7 +437,7 @@
 }
 @media (max-width: 600px) {
   .cameraHelp {
-    top: 164px;
+    top: 208px;
     left: 20px;
     max-width: 240px;
   }
@@ -447,4 +447,24 @@
   .race ol {
     gap: 10px;
   }
+}
+
+.race {
+  align-items: flex-start;
+}
+.boatChoice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.race .removeBoat {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  color: #233f37;
+  padding: 0;
+}
+.race .removeBoat:hover {
+  transform: none;
+  color: #0d2f23;
 }

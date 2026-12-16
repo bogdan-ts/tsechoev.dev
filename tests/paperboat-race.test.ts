@@ -124,12 +124,34 @@ it("undoes the last addition without resetting the surviving boat or interpolati
   race.addBoat();
   race.addBoat();
   const before = { ...race.boats[0].state };
-  expect(race.removeLastBoat()).toBe(true);
+  expect(race.removeBoat(race.boats.length - 1)).toBe(true);
   expect(race.boats).toHaveLength(2);
-  expect(race.removeLastBoat()).toBe(true);
+  expect(race.removeBoat(race.boats.length - 1)).toBe(true);
   expect(race.boats[0].state).toEqual(before);
-  expect(race.removeLastBoat()).toBe(false);
+  expect(race.removeBoat(race.boats.length - 1)).toBe(false);
   expect(() => race.renderState(1)).toThrow();
   expect(race.addBoat()).toBe(true);
   expect(race.renderState(1).distance).toBe(race.boats[1].state.distance);
+});
+
+it("removes any boat while preserving survivors, colors and interpolation history", () => {
+  for (const index of [0, 1, 2]) {
+    const race = new BoatRace(8);
+    race.addBoat();
+    race.addBoat();
+    race.advance(20.005);
+    const survivors = race.boats.filter((_, i) => i !== index);
+    const history = race.boats
+      .map((_, i) => ({ ...race.renderState(i) }))
+      .filter((_, i) => i !== index);
+    expect(race.removeBoat(index)).toBe(true);
+    expect(race.boats).toEqual(survivors);
+    expect(race.boatIds).toEqual([0, 1, 2].filter((i) => i !== index));
+    expect(race.boats.map((_, i) => race.renderState(i))).toEqual(history);
+    expect(race.removeBoat(-1)).toBe(false);
+    expect(race.removeBoat(10)).toBe(false);
+    expect(race.addBoat()).toBe(true);
+    expect(new Set(race.boatIds).size).toBe(3);
+    expect(race.boatIds[2]).toBe(index);
+  }
 });

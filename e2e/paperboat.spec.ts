@@ -123,17 +123,29 @@ test("three boats race, share pause, can be followed and reset", async ({ page }
     "true",
   );
   const survivor = JSON.parse((await canvas.getAttribute("data-racers")) ?? "[]")[0];
-  await page.getByRole("button", { name: "Remove last boat", exact: true }).click();
+  await page.getByRole("button", { name: "Remove boat 2", exact: true }).click();
   await expect(canvas).toHaveAttribute("data-boats", "2");
   expect(JSON.parse((await canvas.getAttribute("data-racers")) ?? "[]")[0]).toEqual(survivor);
   await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Follow leader", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Follow boat 3", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
   await page.getByRole("button", { name: "Add boat", exact: true }).click();
+  await page.getByRole("button", { name: "Remove boat 3", exact: true }).click();
+  await expect(canvas).toHaveAttribute("data-boats", "2");
+  await expect(page.getByRole("button", { name: "Follow leader", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Remove boat 1", exact: true }).click();
+  await expect(canvas).toHaveAttribute("data-boats", "1");
+  await expect(page.getByRole("button", { name: /^Remove boat/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Add boat", exact: true }).click();
+  await page.getByRole("button", { name: "Add boat", exact: true }).click();
   await page.getByText("Controls", { exact: true }).click();
-  await expect(page.getByText(/Minus removes the last added boat/)).toBeVisible();
+  await expect(page.getByText(/trash button below each boat/)).toBeVisible();
   await page.getByText("Controls", { exact: true }).click();
   await page.getByRole("button", { name: "Dismiss camera hint" }).click();
   await expect(page.getByText("Drag to look around", { exact: true })).toHaveCount(0);

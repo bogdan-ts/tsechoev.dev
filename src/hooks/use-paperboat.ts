@@ -17,7 +17,7 @@ export function usePaperboat(host: RefObject<HTMLDivElement | null>) {
     soundRequest.current++;
   }, []);
   const [retry, setRetry] = useState(0);
-  const [race, setRace] = useState<RaceView>({ order: [0], gaps: [0], followed: null });
+  const [race, setRace] = useState<RaceView>({ order: [0], ids: [0], gaps: [0], followed: null });
 
   useEffect(() => {
     let cancelled = false;
@@ -124,8 +124,8 @@ export function usePaperboat(host: RefObject<HTMLDivElement | null>) {
   const addBoat = useCallback(() => {
     engine.current?.addBoat();
   }, []);
-  const removeLastBoat = useCallback(() => {
-    engine.current?.removeLastBoat();
+  const removeBoat = useCallback((index: number) => {
+    engine.current?.removeBoat(index);
   }, []);
   const followBoat = useCallback((id: number | null) => {
     engine.current?.followBoat(id);
@@ -145,6 +145,6 @@ export function usePaperboat(host: RefObject<HTMLDivElement | null>) {
     newStream,
     addBoat,
     followBoat,
-    removeLastBoat,
+    removeBoat,
   };
 }

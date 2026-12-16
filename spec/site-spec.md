@@ -247,4 +247,4 @@ reference; document typography below it remains unchanged.
 - Preserve heading, subtitle and existing round follow selectors.
 - Provide dismissible drag guidance and an expandable, touch-readable camera/control explanation.
 - Increase player metadata to 12px and credits to 11px while keeping credits subordinate.
-- Allow undoing the last added boat down to one without changing seed, stream, phase or remaining boat state. Removed camera targets return to automatic following; reset removal interpolation history.
+- Allow removing any chosen boat down to one without changing seed, stream, phase or remaining boat state. Removed camera targets return to automatic following; remove the matching interpolation history. Surviving boat identities/colors remain stable; new boats reuse only a free palette slot.

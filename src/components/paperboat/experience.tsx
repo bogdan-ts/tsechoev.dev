@@ -27,7 +27,7 @@ export function PaperboatExperience() {
         race={game.race}
         active={active}
         onFollow={game.followBoat}
-        onRemove={game.removeLastBoat}
+        onRemove={game.removeBoat}
       />
       {(game.phase === "ready" || active) && <CameraHelp />}
       {game.phase === "error" && (
