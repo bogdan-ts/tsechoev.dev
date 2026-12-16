@@ -1,0 +1,21 @@
+# Site design refinement
+
+## Scope and contract
+
+Refine the existing terminal portfolio and Simple document, not their visual identity or authored career claims. Preserve all commands and destinations. Keep shared header geometry identical between routes. Paperboat content and simulation are out of scope.
+
+1. Initial terminal welcome stays at the top. New long output opens at its beginning; short output keeps the prompt visible. User scrolling cancels asynchronous following. A keyboard-accessible action returns to the prompt without clearing output.
+2. Simple offers the existing CV download and Experience, Skills and Contact anchors before the long profile. Anchors only exist on the document route, not repeated terminal transcripts.
+3. All terminal commands remain discoverable, grouped into Profile, Explore and Terminal. `whoami` explicitly means the full profile.
+4. Shared mobile navigation stays at least 12px; supporting Simple metadata is 14px. Intentional ASCII art and terminal cell sizing are unchanged.
+5. Simple experience and repository prose uses a 70ch maximum measure.
+6. Contacts use existing authored display labels, retain original destinations and clipboard values, and provide 44px Copy targets.
+7. A subtle separator and accessible description distinguish Paperboat from portfolio modes without changing header structure between routes.
+8. Reduced-motion Atlas explains its stopped state and does not offer a disabled Pause action. Manual rotation remains available.
+
+## Verification
+
+- Browser regression reproduces the original mobile welcome scroll defect before the fix (scrollTop 58 instead of 0).
+- `e2e/site-design.spec.ts` covers initial/long/short/cleared terminal output, prompt recovery, profile anchors and download discovery, contact targets, navigation sizing and reduced-motion controls in both themes.
+- Existing terminal, Simple, shared-header, globe and accessibility coverage protects retained behavior.
+- Re-run Impeccable critique independently after changes and inspect responsive rendering before merge.

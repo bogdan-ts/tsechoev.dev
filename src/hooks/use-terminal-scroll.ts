@@ -10,7 +10,22 @@ export function useTerminalScroll(entries: readonly TerminalEntry[]) {
     if (!screen) return;
     const latest = latestEntryRef.current;
     const alignOutput = () => {
-      screen.scrollTop = screen.scrollHeight;
+      if (!latest) {
+        screen.scrollTop = 0;
+        return;
+      }
+      const padding = parseFloat(getComputedStyle(screen).paddingTop) || 0;
+      const top =
+        latest.getBoundingClientRect().top -
+        screen.getBoundingClientRect().top +
+        screen.scrollTop -
+        padding;
+      const outputFits =
+        latest.getBoundingClientRect().height +
+          padding * 2 +
+          (screen.querySelector(".prompt")?.getBoundingClientRect().height ?? 0) <=
+        screen.clientHeight;
+      screen.scrollTop = outputFits ? screen.scrollHeight : top;
     };
     alignOutput();
     if (!latest || typeof ResizeObserver !== "function") return;

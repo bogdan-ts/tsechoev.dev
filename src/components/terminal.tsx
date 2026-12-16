@@ -100,6 +100,18 @@ export function Terminal() {
               </p>
             )}
           </div>
+          {entries.length > 0 && (
+            <button
+              className="terminal-prompt-shortcut"
+              type="button"
+              onClick={() => {
+                if (screenRef.current) screenRef.current.scrollTop = screenRef.current.scrollHeight;
+                inputRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              Back to prompt
+            </button>
+          )}
           <AudioControls player={audio} />
           <p className="sr-only" role="status" aria-live="polite">
             {status}

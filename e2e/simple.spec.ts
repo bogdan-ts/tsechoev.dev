@@ -31,7 +31,7 @@ test("switch versions and read the complete profile without commands", async ({
   await expect(
     page
       .getByRole("region", { name: "Contact", exact: true })
-      .getByRole("link", { name: "https://www.linkedin.com/in/bogdan-tsechoev/", exact: true }),
+      .getByRole("link", { name: "bogdan-tsechoev", exact: true }),
   ).toHaveAttribute("href", "https://www.linkedin.com/in/bogdan-tsechoev/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("simple.png"), fullPage: true });
@@ -55,7 +55,7 @@ test("simple profile is statically available without JavaScript", async ({ brows
   await page.goto(`${baseURL}/simple/`);
   await expect(page.getByRole("heading", { name: "Experience", exact: true })).toHaveCount(1);
   await expect(page.locator("#atlas")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Download CV/ })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: /Download CV/ }).first()).toHaveAttribute(
     "href",
     "/bogdan-tsechoev-resume.pdf",
   );
