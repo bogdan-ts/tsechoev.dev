@@ -12,6 +12,7 @@ import { MiniatureFinish, shadowTexture } from "./miniature";
 
 export type RaceView = Readonly<{
   order: readonly number[];
+  ids: readonly number[];
   gaps: readonly number[];
   followed: number | null;
 }>;
@@ -298,13 +299,14 @@ export class PaperboatScene {
 
     for (let id = 0; id < this.fleet.length; id++) {
       const visual = this.fleet[id],
-        racer = this.race.boats[id];
+        racerIndex = this.race.boatIds.indexOf(id),
+        racer = this.race.boats[racerIndex];
       const visible =
         !!racer && Math.abs(racer.state.distance - this.viewDistance) < CHUNK_LENGTH * 1.7;
       visual.boat.visible = visual.shadow.visible = visible;
       visual.wake.visible = visible && this.phase !== "ready";
       if (!racer || !visible) continue;
-      const boatState = this.race.renderState(id),
+      const boatState = this.race.renderState(racerIndex),
         point = river.sample(boatState.distance),
         tangent = river.tangent(boatState.distance);
       const x = point.x + boatState.lateral - originX,
@@ -474,6 +476,7 @@ export class PaperboatScene {
       leader = this.race.boats[order[0]].state.distance;
     this.onRace({
       order,
+      ids: [...this.race.boatIds],
       gaps: this.race.boats.map((boat) => Math.max(0, leader - boat.state.distance)),
       followed: this.followed,
     });
@@ -485,6 +488,14 @@ export class PaperboatScene {
     this.updateWorld();
     if (this.phase !== "running") this.render();
     return added;
+  }
+  removeBoat(index: number) {
+    if (this.disposed || !this.race.removeBoat(index)) return;
+    if (this.followed === index) this.followed = null;
+    else if (this.followed !== null && this.followed > index) this.followed--;
+    if (this.cameraBoat > index) this.cameraBoat--;
+    this.cameraBoat = Math.min(this.cameraBoat, this.race.boats.length - 1);
+    this.followBoat(this.followed);
   }
   followBoat(id: number | null) {
     if (this.disposed) return;

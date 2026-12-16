@@ -236,14 +236,14 @@
   position: absolute;
   bottom: 82px;
   right: 24px;
-  width: 180px;
+  width: 196px;
   padding: 0;
   background: transparent;
   color: #233f37;
 }
 .audioPlayer p {
   margin: 0 0 2px;
-  font-size: 10px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -277,8 +277,8 @@
 }
 .credit {
   display: grid;
-  gap: 2px;
-  font-size: 8px;
+  gap: 4px;
+  font-size: 11px;
   line-height: 1.45;
 }
 .credit a {
@@ -288,11 +288,11 @@
 @media (max-width: 600px) {
   .audioPlayer {
     right: 12px;
-    width: 156px;
+    width: 180px;
     bottom: 82px;
   }
   .audioPlayer p {
-    font-size: 9px;
+    font-size: 12px;
   }
 }
 
@@ -383,4 +383,88 @@
   .controls .start {
     padding: 0 18px;
   }
+}
+
+.credit a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+.cameraHelp {
+  position: absolute;
+  top: 218px;
+  left: 32px;
+  max-width: 260px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #233f37;
+  text-shadow: 0 1px 5px #f7f3e5;
+}
+.dragHint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dragHint button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.cameraHelp summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: list-item;
+  align-content: center;
+  width: fit-content;
+}
+.cameraHelp details[open] {
+  background: #faf6e9;
+  padding: 0 12px 12px;
+}
+.cameraHelp p {
+  margin: 0;
+}
+.cameraHelp button:focus-visible,
+.cameraHelp summary:focus-visible {
+  outline: 2px solid #385446;
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .cameraHelp {
+    top: 208px;
+    left: 20px;
+    max-width: 240px;
+  }
+  .race {
+    gap: 10px;
+  }
+  .race ol {
+    gap: 10px;
+  }
+}
+
+.race {
+  align-items: flex-start;
+}
+.boatChoice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.race .removeBoat {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  color: #233f37;
+  padding: 0;
+}
+.race .removeBoat:hover {
+  transform: none;
+  color: #0d2f23;
 }

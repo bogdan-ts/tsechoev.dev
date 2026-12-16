@@ -1,5 +1,5 @@
 import { BOAT_PALETTE, MAX_BOATS } from "../../lib/paperboat/config";
-import { memo, useId } from "react";
+import { memo, useId, useState } from "react";
 import type { RaceView } from "../../lib/paperboat/scene";
 import type { PaperboatPhase } from "../../hooks/use-paperboat";
 import styles from "./paperboat.module.css";
@@ -50,10 +50,12 @@ export function RaceControls({
   race,
   active,
   onFollow,
+  onRemove,
 }: {
   race: RaceView;
   active: boolean;
   onFollow: (id: number | null) => void;
+  onRemove: (id: number) => void;
 }) {
   const descriptionId = useId();
   return (
@@ -87,26 +89,26 @@ export function RaceControls({
           </button>
           <ol>
             {race.order.map((id, rank) => (
-              <li key={id}>
+              <li key={race.ids[id]} className={styles.boatChoice}>
                 <button
                   type="button"
-                  aria-label={`Follow boat ${id + 1}`}
+                  aria-label={`Follow boat ${race.ids[id] + 1}`}
                   aria-describedby={`${descriptionId}-${id}`}
-                  title={`Boat ${id + 1} · ${rank === 0 ? "Leading" : `${race.gaps[id].toFixed(1)} m behind`}`}
+                  title={`Boat ${race.ids[id] + 1} · ${rank === 0 ? "Leading" : `${race.gaps[id].toFixed(1)} m behind`}`}
                   aria-pressed={race.followed === id}
                   onClick={() => onFollow(id)}
                 >
                   <svg className={styles.boatToken} viewBox="0 0 32 28" aria-hidden="true">
                     <path
                       d="M3 16 16 20 29 16 23 25H9Z"
-                      fill={BOAT_PALETTE[id].token}
+                      fill={BOAT_PALETTE[race.ids[id]].token}
                       stroke="#526657"
                       strokeWidth="1"
                       strokeLinejoin="round"
                     />
                     <path
                       d="M16 3 6 16l10 4 10-4Z"
-                      fill={BOAT_PALETTE[id].fold}
+                      fill={BOAT_PALETTE[race.ids[id]].fold}
                       stroke="#526657"
                       strokeWidth="1"
                       strokeLinejoin="round"
@@ -122,6 +124,27 @@ export function RaceControls({
                   <span className={styles.rank} aria-hidden="true">
                     {rank + 1}
                   </span>
+                </button>
+                <button
+                  type="button"
+                  className={styles.removeBoat}
+                  onClick={() => onRemove(id)}
+                  aria-label={`Remove boat ${race.ids[id] + 1}`}
+                  title={`Remove boat ${race.ids[id] + 1}`}
+                >
+                  <svg
+                    width="14"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" />
+                  </svg>
                 </button>
               </li>
             ))}
@@ -247,3 +270,35 @@ export const BackgroundAudio = memo(function BackgroundAudio({
     </section>
   );
 });
+
+export function CameraHelp() {
+  const [hint, setHint] = useState(true);
+  return (
+    <aside className={styles.cameraHelp} aria-label="Camera help">
+      {hint && (
+        <div className={styles.dragHint}>
+          <span>Drag to look around</span>
+          <button type="button" aria-label="Dismiss camera hint" onClick={() => setHint(false)}>
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 16 16"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path d="m4 4 8 8m0-8-8 8" />
+            </svg>
+          </button>
+        </div>
+      )}
+      <details>
+        <summary>Controls</summary>
+        <p>
+          Drag to rotate. Select a colored boat to follow it; the target follows the leader. The
+          trash button below each boat removes it without changing the stream. Focus the river and
+          use arrow keys to rotate, or Space to launch and pause. Music plays independently.
+        </p>
+      </details>
+    </aside>
+  );
+}

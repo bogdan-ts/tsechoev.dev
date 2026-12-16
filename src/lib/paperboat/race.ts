@@ -126,6 +126,7 @@ export function resolveBoatContact(a: BoatState, b: BoatState) {
 
 export class BoatRace {
   readonly boats: BoatSimulation[];
+  readonly boatIds: number[] = [0];
   private accumulator = 0;
   private readonly previous: BoatState[] = [];
   constructor(private readonly seed: number) {
@@ -170,6 +171,11 @@ export class BoatRace {
         if (free && safe) {
           boat.state.speed = base.speed;
           boat.state.time = base.time;
+          const id = Array.from({ length: MAX_BOATS }, (_, id) => id).find(
+            (id) => !this.boatIds.includes(id),
+          );
+          if (id === undefined) return false;
+          this.boatIds.push(id);
           this.boats.push(boat);
           this.previous.push({ ...boat.state });
           return true;
@@ -177,6 +183,13 @@ export class BoatRace {
       }
     }
     return false;
+  }
+  removeBoat(index: number) {
+    if (this.boats.length <= 1 || !Number.isInteger(index) || !this.boats[index]) return false;
+    this.boats.splice(index, 1);
+    this.previous.splice(index, 1);
+    this.boatIds.splice(index, 1);
+    return true;
   }
   renderState(id: number): Readonly<BoatState> {
     const current = this.boats[id]?.state,
