@@ -44,13 +44,23 @@ it("aligns long output, stops following after user scrolling and resets on the n
   function Harness({ entries }: { entries: TerminalEntry[] }) {
     const { screenRef, latestEntryRef } = useTerminalScroll(entries);
     return (
-      <div data-testid="screen" ref={screenRef} style={{ paddingTop: 16 }}>
-        {entries.length > 0 && (
-          <div className="entry" ref={latestEntryRef}>
-            Output
-          </div>
-        )}
-        <form className="prompt" />
+      <div>
+        <div data-testid="screen" ref={screenRef} style={{ paddingTop: 16 }}>
+          {entries.length > 0 && (
+            <div className="entry" ref={latestEntryRef}>
+              Output
+            </div>
+          )}
+          <form className="prompt" />
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (screenRef.current) screenRef.current.scrollTop = screenRef.current.scrollHeight;
+          }}
+        >
+          Return
+        </button>
       </div>
     );
   }
@@ -59,6 +69,13 @@ it("aligns long output, stops following after user scrolling and resets on the n
   expect(screen.scrollTop).toBe(0);
   const entry: TerminalEntry = { id: 1, input: "experience", result: null };
   view.rerender(<Harness entries={[entry]} />);
+  expect(screen.scrollTop).toBe(400);
+  const back = view.getByRole("button", { name: "Return" });
+  fireEvent.pointerDown(back);
+  fireEvent.click(back);
+  notify([], {} as ResizeObserver);
+  expect(screen.scrollTop).toBe(1300);
+  view.rerender(<Harness entries={[{ ...entry, id: 2 }]} />);
   expect(screen.scrollTop).toBe(400);
   fireEvent.wheel(screen);
   screen.scrollTop = 75;

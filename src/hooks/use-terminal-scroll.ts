@@ -34,8 +34,9 @@ export function useTerminalScroll(entries: readonly TerminalEntry[]) {
       followLoading = false;
     };
     const interactions = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    const interactionTarget = screen.parentElement ?? screen;
     interactions.forEach((event) =>
-      screen.addEventListener(event, stopFollowing, { passive: true }),
+      interactionTarget.addEventListener(event, stopFollowing, { passive: true }),
     );
     const observer = new ResizeObserver(() => {
       if (followLoading) alignOutput();
@@ -43,7 +44,7 @@ export function useTerminalScroll(entries: readonly TerminalEntry[]) {
     observer.observe(latest);
     return () => {
       observer.disconnect();
-      interactions.forEach((event) => screen.removeEventListener(event, stopFollowing));
+      interactions.forEach((event) => interactionTarget.removeEventListener(event, stopFollowing));
     };
   }, [entries]);
 
