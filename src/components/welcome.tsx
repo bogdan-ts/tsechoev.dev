@@ -19,8 +19,17 @@ export function Welcome({ onCommand, onPrompt }: CommandActionProps & { onPrompt
         </button>
       )}
       <div className="welcome-help">
-        <p className="section-label">Available commands:</p>
-        <CommandList onCommand={onCommand} />
+        <div className="welcome-quick-commands" aria-label="Quick commands">
+          {["whoami", "cv", "help"].map((command) => (
+            <button type="button" key={command} onClick={() => onCommand?.(command)}>
+              {command}
+            </button>
+          ))}
+        </div>
+        <details className="welcome-command-directory">
+          <summary>Available commands:</summary>
+          <CommandList onCommand={onCommand} />
+        </details>
       </div>
       <noscript>
         <p>
