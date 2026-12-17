@@ -62,9 +62,9 @@ test("launch, orbit, pause, cross a waterfall and recycle the stream", async ({
   await page.getByRole("button", { name: "New stream" }).click();
   await expect(page.getByRole("button", { name: "Launch boat" })).toBeVisible();
   await expect(canvas).toHaveAttribute("data-distance", "0.000");
-  await page.getByRole("link", { name: "Simple", exact: true }).click();
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
   // Software WebGL can flush queued scenery draws during route teardown.
-  await expect(page).toHaveURL(/\/simple\//, { timeout: 30000 });
+  await expect(page).toHaveURL(/\/profile\//, { timeout: 30000 });
   await expect(page.getByRole("heading", { name: "Bogdan Tsechoev", exact: true })).toBeVisible({
     timeout: 30000,
   });
@@ -269,8 +269,8 @@ test("audio player mixes a quiet stream, stays independent of race pause and con
   expect(
     await page.evaluate(() => (window as Window & { radio?: HTMLMediaElement }).radio?.src),
   ).toBe(source);
-  await page.getByRole("link", { name: "Simple", exact: true }).click();
-  await expect(page).toHaveURL(/\/simple\//, { timeout: 30000 });
+  await page.getByRole("link", { name: "Profile", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile\//, { timeout: 30000 });
   await expect
     .poll(
       () =>

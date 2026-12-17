@@ -105,8 +105,8 @@ per resolution so animation frames only rotate and sample the geographic masks.
 
 # Simple version
 
-- Header links between Terminal (`/`) and Simple (`/simple/`), identifying the current version.
-- Simple is statically rendered, usable without JavaScript, with Whoami (`/simple/`) and Atlas (`/simple/atlas/`) on separate pages.
+- Header links between Terminal (`/`) and Profile (`/profile/`), identifying the current version.
+- Simple is statically rendered, usable without JavaScript, with Whoami (`/profile/`) and Atlas (`/profile/atlas/`) on separate pages.
 - Whoami includes description, experience, skills, open source, education, contact and CV, shared with the terminal command.
 - Atlas stays separate, with 19 places, no cities or regions, and an automatically displayed globe above the list.
 - Preserve terminal keyboard and scrollback behavior; both versions fit mobile widths.
@@ -150,7 +150,7 @@ per resolution so animation frames only rotate and sample the geographic masks.
 
 ## Atlas page naming
 
-The simple-mode globe page is named Atlas in navigation, its heading and metadata. The canonical URL is `/simple/atlas/` and the primary terminal command is `atlas [--globe]`. Keep legacy `/simple/travel/` as an immediate static redirect and `travel` as an undocumented compatibility alias; `countries` also remains an alias. Only the canonical route belongs in the sitemap.
+The simple-mode globe page is named Atlas in navigation, its heading and metadata. The canonical URL is `/profile/atlas/` and the primary terminal command is `atlas [--globe]`. Keep legacy `/simple/travel/` as an immediate static redirect and `travel` as an undocumented compatibility alias; `countries` also remains an alias. Only the canonical route belongs in the sitemap.
 
 ## Prerecorded audio introduction
 
@@ -248,3 +248,7 @@ reference; document typography below it remains unchanged.
 - Provide dismissible drag guidance and an expandable, touch-readable camera/control explanation.
 - Increase player metadata to 12px and credits to 11px while keeping credits subordinate.
 - Allow removing any chosen boat down to one without changing seed, stream, phase or remaining boat state. Removed camera targets return to automatic following; remove the matching interpolation history. Surviving boat identities/colors remain stable; new boats reuse only a free palette slot.
+
+### Profile route compatibility
+
+Profile lives at `/profile/`, with Atlas at `/profile/atlas/`. All internal links, canonical metadata and sitemap entries use these routes. Preserve `/simple/`, `/simple/atlas/` and `/simple/travel/` as immediate static HTML redirects, with canonical destinations and visible fallback links. Redirects must work without JavaScript. With JavaScript enabled, preserve query strings and section fragments; the no-JavaScript HTML fallback navigates to the canonical page root. GitHub Pages static export cannot issue application-level HTTP 301/308 redirects.

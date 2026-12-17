@@ -29,7 +29,7 @@ test("Simple exposes both CV formats without JavaScript", async ({ browser, base
   const context = await browser.newContext({ javaScriptEnabled: false });
   try {
     const page = await context.newPage();
-    await page.goto(`${baseURL}/simple/`);
+    await page.goto(`${baseURL}/profile/`);
     const shortcuts = page.getByRole("navigation", { name: "On this page" });
     await expect(shortcuts.getByRole("link", { name: /Download CV PDF/ })).toHaveAttribute(
       "href",

@@ -16,7 +16,7 @@ for (const [i, effect] of [
       },
       (i + 0.1) / 7,
     );
-    await page.goto("/simple/");
+    await page.goto("/profile/");
     const title = page.getByRole("button", {
       name: "tsechoev.dev — play a small animation",
       exact: true,

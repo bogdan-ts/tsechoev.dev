@@ -1,17 +1,11 @@
+import { ProfileRedirect } from "../../components/profile-redirect";
 import { siteMetadata } from "../../lib/site-metadata";
-import { WhoamiCommand } from "../../components/commands/whoami";
-import { SimpleNavigation } from "../../components/simple-navigation";
 
-export const metadata = siteMetadata("Bogdan Tsechoev | Profile", "/simple/");
+export const metadata = {
+  ...siteMetadata("Profile | Bogdan Tsechoev", "/profile/"),
+  robots: { index: false, follow: true },
+};
 
-export default function SimplePage() {
-  return (
-    <>
-      <SimpleNavigation section="whoami" />
-      <section id="whoami" aria-labelledby="profile-heading">
-        <h1 id="profile-heading">Bogdan Tsechoev</h1>
-        <WhoamiCommand contactAtTop />
-      </section>
-    </>
-  );
+export default function LegacyRedirectPage() {
+  return <ProfileRedirect href="/profile/" label="Profile" />;
 }

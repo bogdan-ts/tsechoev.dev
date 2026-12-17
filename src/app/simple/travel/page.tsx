@@ -1,18 +1,11 @@
-import Link from "next/link";
+import { ProfileRedirect } from "../../../components/profile-redirect";
 import { siteMetadata } from "../../../lib/site-metadata";
 
 export const metadata = {
-  ...siteMetadata("Atlas | Bogdan Tsechoev", "/simple/atlas/"),
+  ...siteMetadata("Atlas | Bogdan Tsechoev", "/profile/atlas/"),
   robots: { index: false, follow: true },
 };
 
-export default function AtlasRedirectPage() {
-  return (
-    <>
-      <meta httpEquiv="refresh" content="0;url=/simple/atlas/" />
-      <p>
-        This page has moved to <Link href="/simple/atlas/">Atlas</Link>.
-      </p>
-    </>
-  );
+export default function LegacyRedirectPage() {
+  return <ProfileRedirect href="/profile/atlas/" label="Atlas" />;
 }

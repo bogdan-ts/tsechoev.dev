@@ -58,7 +58,7 @@ test("reduced motion keeps the globe static", async ({ page }) => {
 });
 
 test("atlas loads the globe automatically and supports pointer dragging", async ({ page }) => {
-  await page.goto("/simple/");
+  await page.goto("/profile/");
   await page.waitForLoadState("networkidle");
   await expect(page.locator("canvas")).toHaveCount(0);
   await page.getByRole("link", { name: "Atlas", exact: true }).click();
@@ -111,7 +111,7 @@ test("touch dragging works with reduced motion without starting inertia", async 
     "Touch interaction is exercised in the mobile project.",
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/simple/atlas/");
+  await page.goto("/profile/atlas/");
   const canvas = page.locator("canvas");
   await expect(canvas).toBeVisible();
   await expect(page.getByText("Rotation off: reduced motion.")).toBeVisible();
@@ -135,7 +135,7 @@ test("touch dragging works with reduced motion without starting inertia", async 
 });
 
 test("vertical arrow keys and vertical dragging rotate a paused globe", async ({ page }) => {
-  await page.goto("/simple/atlas/");
+  await page.goto("/profile/atlas/");
   const canvas = page.locator("canvas");
   await expect(canvas).toBeVisible();
   await page.getByRole("button", { name: "Pause rotation" }).click();

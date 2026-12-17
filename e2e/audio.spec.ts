@@ -24,7 +24,7 @@ test("intro is lazy, playable, resumable and stops on navigation", async ({ page
     if (request.url().includes("/audio/")) audioRequests.push(request.url());
     expect(request.url()).not.toContain("api.elevenlabs.io");
   });
-  await page.goto("/simple/");
+  await page.goto("/profile/");
   await expect(page.getByRole("button", { name: "Listen to my intro" })).toBeVisible();
   expect(audioRequests).toHaveLength(0);
   const introRow = page.locator(".intro-audio-row");
@@ -88,7 +88,7 @@ test("terminal switches recordings, shows contacts and clears playback", async (
 
 test("missing audio is recoverable without hiding the profile", async ({ page }) => {
   await page.route("**/audio/intro.mp3", (route) => route.fulfill({ status: 404 }));
-  await page.goto("/simple/");
+  await page.goto("/profile/");
   await page.getByRole("button", { name: "Listen to my intro" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Could not play" })).toContainText(
     "Could not play audio",
