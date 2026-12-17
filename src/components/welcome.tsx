@@ -33,9 +33,17 @@ export function Welcome({ onCommand, onPrompt }: CommandActionProps & { onPrompt
       </div>
       <noscript>
         <p>
-          Enable JavaScript to enter commands. You can also{" "}
-          <a href={profile.resumeHref}>download my CV</a> or{" "}
-          <a href={`mailto:${profile.email}`}>email me</a>.
+          Enable JavaScript to enter commands. You can also download my CV as{" "}
+          <a href={profile.resumeHref}>PDF</a> or{" "}
+          <a
+            href={profile.resumeMarkdownHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open Markdown CV in a new tab"
+          >
+            Markdown
+          </a>
+          , or <a href={`mailto:${profile.email}`}>email me</a>.
         </p>
       </noscript>
     </div>

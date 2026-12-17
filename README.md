@@ -67,6 +67,7 @@ through `next/font/local`, with local WOFF2 files and no Google Fonts requests.
 - `src/app/`: routes, metadata, global styles.
 - `tests/`: command and interaction tests.
 - `public/bogdan-tsechoev-resume.pdf`: supplied CV.
+- `public/bogdan-tsechoev-resume.md`: Markdown transcription of the supplied PDF, with the same wording and contact links. Update both formats together when the CV changes.
 - `public/og.svg`: editable social-image source; `public/og.png` is the shared asset.
 
 Atlas entries use `{ name, code }` in `countries`, ordered alphabetically.

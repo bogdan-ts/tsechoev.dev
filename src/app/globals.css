@@ -346,6 +346,12 @@ h1 {
   min-width: 85px;
   color: var(--muted);
 }
+.cv-downloads {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
 .download-link {
   display: inline-flex;
   align-items: center;
