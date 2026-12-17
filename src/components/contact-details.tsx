@@ -24,7 +24,7 @@ export function ContactDetails() {
             <div className="contact-detail" key={label}>
               <dt>{label}</dt>
               <dd>
-                {href ? <a href={href}>{value}</a> : <span>{value}</span>}
+                {href ? <a href={href}>{link.text}</a> : <span>{link.text}</span>}
                 <button
                   type="button"
                   aria-label={`Copy ${label}`}

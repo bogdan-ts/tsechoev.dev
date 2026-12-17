@@ -32,6 +32,16 @@ for (const theme of ["dark", "light"] as const) {
       theme,
     );
     await page.goto("/");
+    await page.locator(".site-title").focus();
+    for (const name of ["Terminal", "Simple", "Paperboat"]) {
+      await page.keyboard.press("Tab");
+      const link = page
+        .getByRole("navigation", { name: "Site version" })
+        .getByRole("link", { name, exact: true });
+      await expect(link).toBeFocused();
+      await expect(link).toHaveCSS("outline-style", "solid");
+      await expect(link).toHaveCSS("outline-width", "2px");
+    }
     const reference = await headerGeometry(page);
     await page
       .getByRole("navigation", { name: "Site version" })

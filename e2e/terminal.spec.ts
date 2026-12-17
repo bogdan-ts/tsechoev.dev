@@ -51,7 +51,12 @@ test("portfolio discovery, command execution and keyboard controls", async ({ pa
     page.locator(".command-output").last().getByText("Apr 2024 – Feb 2026", { exact: false }),
   ).toBeVisible();
   await expect(page.getByText("ABOUT ME", { exact: true })).toHaveCount(1);
-  await expect(input).toBeInViewport();
+  await expect(
+    page
+      .locator(".command-output")
+      .last()
+      .getByRole("heading", { name: "Experience", exact: true }),
+  ).toBeInViewport();
   const promptFollowsOutput = await page.locator(".prompt").evaluate((element) => {
     const entries = element.parentElement?.querySelectorAll(".transcript-entry");
     const entry = entries?.[entries.length - 1];

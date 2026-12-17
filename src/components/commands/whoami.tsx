@@ -6,25 +6,33 @@ import { OpenSourceCommand } from "./opensource";
 import { EducationCommand } from "./education";
 import { ContactDetails } from "../contact-details";
 import { ContactCommand } from "./contact";
-import { CvCommand } from "./cv";
+import { CvCommand, DownloadCv } from "./cv";
 
 export function WhoamiCommand({
   contactAtTop = false,
 }: CommandActionProps & { contactAtTop?: boolean }) {
   return (
     <div className="full-profile">
+      {contactAtTop && (
+        <nav className="profile-shortcuts" aria-label="On this page">
+          <DownloadCv />
+          <a href="#experience">Experience</a>
+          <a href="#skills">Skills</a>
+          <a href="#contact">Contact</a>
+        </nav>
+      )}
       <section aria-label="About">
         <AboutCommand audioIntro={contactAtTop} />
       </section>
       {contactAtTop && (
-        <section className="profile-contact" aria-label="Contact">
+        <section id="contact" className="profile-contact" aria-label="Contact">
           <ContactDetails />
         </section>
       )}
-      <section aria-label="Experience">
+      <section id={contactAtTop ? "experience" : undefined} aria-label="Experience">
         <ExperienceCommand />
       </section>
-      <section aria-label="Skills">
+      <section id={contactAtTop ? "skills" : undefined} aria-label="Skills">
         <SkillsCommand />
       </section>
       <section aria-label="Open source">

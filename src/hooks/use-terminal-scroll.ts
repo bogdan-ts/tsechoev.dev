@@ -10,7 +10,22 @@ export function useTerminalScroll(entries: readonly TerminalEntry[]) {
     if (!screen) return;
     const latest = latestEntryRef.current;
     const alignOutput = () => {
-      screen.scrollTop = screen.scrollHeight;
+      if (!latest) {
+        screen.scrollTop = 0;
+        return;
+      }
+      const padding = parseFloat(getComputedStyle(screen).paddingTop) || 0;
+      const top =
+        latest.getBoundingClientRect().top -
+        screen.getBoundingClientRect().top +
+        screen.scrollTop -
+        padding;
+      const outputFits =
+        latest.getBoundingClientRect().height +
+          padding * 2 +
+          (screen.querySelector(".prompt")?.getBoundingClientRect().height ?? 0) <=
+        screen.clientHeight;
+      screen.scrollTop = outputFits ? screen.scrollHeight : top;
     };
     alignOutput();
     if (!latest || typeof ResizeObserver !== "function") return;
@@ -18,9 +33,10 @@ export function useTerminalScroll(entries: readonly TerminalEntry[]) {
     const stopFollowing = () => {
       followLoading = false;
     };
-    const interactions = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    const interactions = ["wheel", "touchstart", "pointerdown", "keydown", "click"] as const;
+    const interactionTarget = screen.parentElement ?? screen;
     interactions.forEach((event) =>
-      screen.addEventListener(event, stopFollowing, { passive: true }),
+      interactionTarget.addEventListener(event, stopFollowing, { passive: true }),
     );
     const observer = new ResizeObserver(() => {
       if (followLoading) alignOutput();
@@ -28,7 +44,7 @@ export function useTerminalScroll(entries: readonly TerminalEntry[]) {
     observer.observe(latest);
     return () => {
       observer.disconnect();
-      interactions.forEach((event) => screen.removeEventListener(event, stopFollowing));
+      interactions.forEach((event) => interactionTarget.removeEventListener(event, stopFollowing));
     };
   }, [entries]);
 

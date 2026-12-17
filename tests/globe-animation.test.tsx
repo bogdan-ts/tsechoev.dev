@@ -58,9 +58,8 @@ describe("globe animation lifecycle", () => {
     const draws = vi.mocked(paintGlobe).mock.calls.length;
     act(() => vi.advanceTimersByTime(3000));
     expect(vi.mocked(paintGlobe).mock.calls.length).toBe(draws);
-    expect(
-      (screen.getByRole("button", { name: "Pause rotation" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(screen.queryByRole("button", { name: /Pause rotation|Resume rotation/ })).toBeNull();
+    expect(screen.getByText("Rotation off: reduced motion.")).toBeTruthy();
     expect(vi.getTimerCount()).toBe(0);
   });
 

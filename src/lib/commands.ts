@@ -1,7 +1,7 @@
 type CommandDefinition = { name: string; description: string; aliases: readonly string[] };
 
 export const commands = [
-  { name: "whoami", description: "About me", aliases: ["about"] },
+  { name: "whoami", description: "Full profile", aliases: ["about"] },
   { name: "experience", description: "Work experience", aliases: [] },
   { name: "skills", description: "Technical skills", aliases: [] },
   { name: "opensource", description: "Open-source contributions", aliases: ["oss"] },

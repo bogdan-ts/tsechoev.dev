@@ -66,13 +66,8 @@ export function AtlasGlobe({ onCommand, showHeading = true }: AtlasGlobeProps) {
         </figcaption>
       </figure>
       <div className="globe-controls">
-        {available && (
-          <button
-            type="button"
-            onClick={togglePause}
-            disabled={reducedMotion}
-            aria-pressed={paused}
-          >
+        {available && !reducedMotion && (
+          <button type="button" onClick={togglePause} aria-pressed={paused}>
             {paused ? "Resume rotation" : "Pause rotation"}
           </button>
         )}
