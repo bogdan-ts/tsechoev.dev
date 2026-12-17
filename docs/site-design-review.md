@@ -1,5 +1,7 @@
 # Site design refinement
 
+> Historical review. The shell interaction recommendations below were superseded on 2026-12-17 by the user's explicit real-terminal requirement: no accordion/quick-command UI, viewport-bounded output, and bottom-follow after submission. See `spec/site-spec.md` for the current contract.
+
 ## Scope and contract
 
 Refine the existing terminal portfolio and Simple document, not their visual identity or authored career claims. Preserve all commands and destinations. Keep shared header geometry identical between routes. Paperboat content and simulation are out of scope.

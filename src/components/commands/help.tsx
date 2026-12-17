@@ -1,6 +1,6 @@
-import { CommandList, type CommandActionProps } from "../command-list";
+import { CommandList } from "../command-list";
 
-export function HelpCommand({ onCommand }: CommandActionProps) {
+export function HelpCommand() {
   return (
     <>
       <h2>Commands</h2>
@@ -8,8 +8,8 @@ export function HelpCommand({ onCommand }: CommandActionProps) {
         Tab completes a matching command. Up/Down recalls history. Shift+Tab moves to the previous
         control.
       </p>
-      <details className="keyboard-help">
-        <summary>Keyboard shortcuts</summary>
+      <div className="keyboard-help">
+        <h3>Keyboard shortcuts</h3>
         <dl>
           <dt>Escape</dt>
           <dd>Clear the input.</dd>
@@ -24,8 +24,8 @@ export function HelpCommand({ onCommand }: CommandActionProps) {
           <dt>Ctrl+W</dt>
           <dd>Delete the previous word.</dd>
         </dl>
-      </details>
-      <CommandList onCommand={onCommand} />
+      </div>
+      <CommandList />
       <p className="muted small">
         Aliases: about → whoami · oss → opensource · resume → cv · countries → atlas · ls → help
       </p>

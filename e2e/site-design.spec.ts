@@ -2,42 +2,30 @@ import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./fixtures";
 
 for (const theme of ["dark", "light"] as const) {
-  test(`read newest output from its beginning and return to prompt (${theme})`, async ({
-    page,
-  }) => {
+  test(`shell input follows output and help has no menus (${theme})`, async ({ page }) => {
     await page.addInitScript((value) => localStorage.setItem("portfolio-theme", value), theme);
     await page.goto("/");
     const screen = page.locator(".terminal-screen");
-    await expect.poll(() => screen.evaluate((element) => element.scrollTop)).toBe(0);
-    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
-    const type = page.getByRole("button", { name: "Type a command", exact: true });
-    await expect(type).toBeInViewport();
-    await type.click();
-    await expect(page.getByRole("textbox")).toBeFocused();
-    await expect(page.getByRole("textbox")).toBeInViewport();
-    await page.getByRole("textbox").fill("help");
-    await page.getByRole("textbox").press("Enter");
-    await expect(page.getByText(/Tab completes a matching command/)).toBeInViewport();
+    const input = page.getByRole("textbox");
+    await expect(input).toBeInViewport();
+    await input.fill("help");
+    await input.press("Enter");
+    await expect(page.locator(".command-output details")).toHaveCount(0);
+    await expect(page.getByText(/Tab completes a matching command/)).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await page
-      .locator(".command-output")
-      .last()
-      .getByRole("button", { name: "experience", exact: true })
-      .click();
-    const output = page.locator(".command-output").last();
-    await expect(output.getByRole("heading", { name: "Experience", exact: true })).toBeInViewport();
-    await expect(output.locator("article").first()).toBeInViewport();
-    await page.getByRole("button", { name: "Back to prompt", exact: true }).click();
-    await expect(page.getByRole("textbox")).toBeFocused();
-    await expect(page.getByRole("textbox")).toBeInViewport();
-    await page.getByRole("textbox").fill("pwd");
-    await page.getByRole("textbox").press("Enter");
+    await input.fill("experience");
+    await input.press("Enter");
+    await expect(input).toBeInViewport();
+    await expect(input).toBeFocused();
+    await expect
+      .poll(() => screen.evaluate((e) => Math.abs(e.scrollHeight - e.clientHeight - e.scrollTop)))
+      .toBeLessThan(2);
+    await input.fill("pwd");
+    await input.press("Enter");
     await expect(page.getByText("/home/visitor/bogdan", { exact: true })).toBeInViewport();
-    await expect(page.getByRole("textbox")).toBeInViewport();
-    await page.getByRole("textbox").fill("clear");
-    await page.getByRole("textbox").press("Enter");
-    await expect.poll(() => screen.evaluate((element) => element.scrollTop)).toBe(0);
-    await expect(page.getByRole("button", { name: "Back to prompt", exact: true })).toHaveCount(0);
+    await input.fill("clear");
+    await input.press("Enter");
+    await expect.poll(() => screen.evaluate((e) => e.scrollTop)).toBe(0);
   });
 
   test(`profile shortcuts, compact contact and readable navigation (${theme})`, async ({

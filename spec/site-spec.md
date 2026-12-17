@@ -45,9 +45,7 @@ The terminal fills the viewport; only its output scrolls, while the prompt stays
 visible at the bottom. The scroll container spans the full viewport width, placing
 its scrollbar at the right screen edge. Apply small inner text padding (16px on
 desktop, 12px on mobile), with no outer frame or margins around the terminal.
-After a command, scroll to the beginning of its new output
-(or as far as the scroll range permits). Do not scroll the outer page or jump
-while the visitor is reading older output. Clear and Ctrl/Cmd+L remove scrollback
+After submitting a command, follow the newest output to the prompt, like a shell. Long history scrolls inside the viewport-sized terminal, never the outer page. Stop asynchronous following when the visitor scrolls back. Clear and Ctrl/Cmd+L remove scrollback
 and the welcome message, but retain command recall.
 Tab cycles completions, Up/Down
 recall history and restore the input draft, Ctrl/Cmd+L clears output, Escape clears
@@ -252,3 +250,7 @@ reference; document typography below it remains unchanged.
 ### Profile route compatibility
 
 Profile lives at `/profile/`, with Atlas at `/profile/atlas/`. All internal links, canonical metadata and sitemap entries use these routes. Preserve `/simple/`, `/simple/atlas/` and `/simple/travel/` as immediate static HTML redirects, with canonical destinations and visible fallback links. Redirects must work without JavaScript. With JavaScript enabled, preserve query strings and section fragments; the no-JavaScript HTML fallback navigates to the canonical page root. GitHub Pages static export cannot issue application-level HTTP 301/308 redirects.
+
+### Shell-first interface
+
+The terminal starts with a short welcome and a plain-text help hint followed by the prompt. Do not render quick-command buttons, accordion menus, Type a command or Back to prompt controls. Help is ordinary scrollback: commands and keyboard shortcuts are printed text, not collapsible UI. At every viewport, the terminal plus site header fits one dynamic viewport; longer output stays inside the terminal scroll region.

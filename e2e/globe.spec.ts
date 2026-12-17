@@ -9,7 +9,15 @@ test("ASCII globe animates, pauses and fits the terminal", async ({ page }, test
   const frame = globe.locator("canvas");
   await expect(frame).toBeVisible();
   await expect(frame).toHaveAttribute("aria-label", /visited/);
-  await expect(globe.getByRole("heading", { name: "Atlas globe", exact: true })).toBeInViewport();
+  await expect(input).toBeInViewport();
+  await expect
+    .poll(() =>
+      page
+        .locator(".terminal-screen")
+        .evaluate((e) => Math.abs(e.scrollHeight - e.clientHeight - e.scrollTop)),
+    )
+    .toBeLessThan(2);
+  await frame.scrollIntoViewIfNeeded();
   await expect(frame).toBeInViewport();
   const initial = await frame.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
   await expect
@@ -20,24 +28,14 @@ test("ASCII globe animates, pauses and fits the terminal", async ({ page }, test
   await page.waitForTimeout(350);
   expect(await frame.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())).toBe(paused);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole("button", { name: "Back to prompt", exact: true }).click();
-  await expect(input).toBeInViewport();
-  await expect(input).toBeFocused();
-  await expect
-    .poll(() =>
-      page
-        .locator(".terminal-screen")
-        .evaluate((screen) =>
-          Math.abs(screen.scrollHeight - screen.clientHeight - screen.scrollTop),
-        ),
-    )
-    .toBeLessThan(2);
   await page.screenshot({ path: testInfo.outputPath("globe.png"), fullPage: true });
   await globe.getByRole("button", { name: "Show visited places" }).click();
   await expect(page.locator(".command-output").last().getByRole("listitem")).toHaveCount(19);
   await input.fill("clear");
   await input.press("Enter");
   await expect(globe).toHaveCount(0);
+  await expect(input).toBeInViewport();
+  await expect(input).toBeFocused();
 });
 
 test("reduced motion keeps the globe static", async ({ page }) => {

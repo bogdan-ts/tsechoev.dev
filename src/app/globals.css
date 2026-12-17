@@ -1269,17 +1269,6 @@ html[data-theme="dark"] .site-header a[aria-current] {
   color: var(--muted);
   font-weight: 400;
 }
-.terminal-prompt-shortcut {
-  align-self: flex-end;
-  flex-shrink: 0;
-  min-height: 44px;
-  border: 0;
-  padding: 8px 16px;
-  background: none;
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .profile-shortcuts {
   display: flex;
   align-items: center;
@@ -1321,40 +1310,6 @@ html[data-theme="dark"] .site-header a[aria-current] {
   }
 }
 
-.terminal-type-command {
-  display: block;
-  min-height: 44px;
-  padding: 8px 0;
-  margin: -12px 0 16px;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.welcome-quick-commands {
-  display: flex;
-  gap: 16px;
-}
-.welcome-quick-commands button {
-  min-width: 44px;
-  min-height: 44px;
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--accent);
-}
-.welcome-command-directory summary {
-  display: list-item;
-  width: fit-content;
-  min-height: 44px;
-  padding-block: 10px;
-  cursor: pointer;
-  color: var(--muted);
-}
-.welcome-command-directory[open] {
-  margin-bottom: 16px;
-}
 .command-item {
   position: relative;
 }
@@ -1367,10 +1322,6 @@ html[data-theme="dark"] .site-header a[aria-current] {
   position: absolute;
   inset: 0;
 }
-.keyboard-help summary {
-  min-height: 44px;
-  cursor: pointer;
-}
 @media (max-width: 390px) {
   .site-header nav {
     gap: 4px;
@@ -1378,4 +1329,13 @@ html[data-theme="dark"] .site-header a[aria-current] {
   .site-header {
     padding-inline: 8px;
   }
+}
+
+.terminal-workspace {
+  min-height: 0;
+  max-height: 100%;
+}
+.terminal-screen .command-item {
+  min-height: 0;
+  padding: 0;
 }
