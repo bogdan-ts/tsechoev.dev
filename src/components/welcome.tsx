@@ -19,14 +19,31 @@ export function Welcome({ onCommand, onPrompt }: CommandActionProps & { onPrompt
         </button>
       )}
       <div className="welcome-help">
-        <p className="section-label">Available commands:</p>
-        <CommandList onCommand={onCommand} />
+        <div className="welcome-quick-commands" aria-label="Quick commands">
+          {["whoami", "cv", "help"].map((command) => (
+            <button type="button" key={command} onClick={() => onCommand?.(command)}>
+              {command}
+            </button>
+          ))}
+        </div>
+        <details className="welcome-command-directory">
+          <summary>Available commands:</summary>
+          <CommandList onCommand={onCommand} />
+        </details>
       </div>
       <noscript>
         <p>
-          Enable JavaScript to enter commands. You can also{" "}
-          <a href={profile.resumeHref}>download my CV</a> or{" "}
-          <a href={`mailto:${profile.email}`}>email me</a>.
+          Enable JavaScript to enter commands. You can also download my CV as{" "}
+          <a href={profile.resumeHref}>PDF</a> or{" "}
+          <a
+            href={profile.resumeMarkdownHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open Markdown CV in a new tab"
+          >
+            Markdown
+          </a>
+          , or <a href={`mailto:${profile.email}`}>email me</a>.
         </p>
       </noscript>
     </div>

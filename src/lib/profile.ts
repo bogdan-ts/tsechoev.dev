@@ -200,4 +200,5 @@ export const profile = {
     },
   ],
   resumeHref: "/bogdan-tsechoev-resume.pdf",
+  resumeMarkdownHref: "/bogdan-tsechoev-resume.md",
 } as const;

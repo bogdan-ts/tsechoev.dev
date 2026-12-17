@@ -6,10 +6,15 @@ import { Terminal } from "../src/components/terminal";
 afterEach(cleanup);
 
 describe("interactive terminal", () => {
-  it("starts with a brief introduction and all commands, not whoami output", () => {
+  it("starts with quick commands and a collapsed directory, not whoami output", () => {
     render(<Terminal />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("I’m Bogdan.");
-    expect(screen.getByRole("button", { name: /whoami/ })).toBeTruthy();
+    const summary = screen.getByText("Available commands:");
+    const directory = summary.closest("details") as HTMLDetailsElement;
+    expect(directory.open).toBe(false);
+    expect(document.querySelector(".welcome-quick-commands")?.textContent).toBe("whoamicvhelp");
+    fireEvent.click(summary);
+    expect(directory.open).toBe(true);
     expect(screen.getByRole("button", { name: /atlas/ })).toBeTruthy();
     expect(screen.queryByText("ABOUT ME")).toBeNull();
   });

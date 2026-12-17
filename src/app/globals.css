@@ -346,6 +346,12 @@ h1 {
   min-width: 85px;
   color: var(--muted);
 }
+.cv-downloads {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
 .download-link {
   display: inline-flex;
   align-items: center;
@@ -1325,6 +1331,29 @@ html[data-theme="dark"] .site-header a[aria-current] {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+.welcome-quick-commands {
+  display: flex;
+  gap: 16px;
+}
+.welcome-quick-commands button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+}
+.welcome-command-directory summary {
+  display: list-item;
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.welcome-command-directory[open] {
+  margin-bottom: 16px;
 }
 .command-item {
   position: relative;
