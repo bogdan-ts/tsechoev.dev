@@ -23,18 +23,37 @@ for (const viewport of [
   });
 }
 
-test("full command directory opens and closes with the keyboard", async ({ page }) => {
+test("long history scrolls inside one screen, without menus", async ({ page }) => {
   await page.goto("/");
-  const directory = page.locator(".welcome-command-directory");
-  const summary = directory.locator("summary");
-  await expect(directory).not.toHaveAttribute("open");
-  await summary.focus();
-  await page.keyboard.press("Enter");
-  await expect(directory).toHaveAttribute("open", "");
-  await expect(directory.getByRole("button")).toHaveCount(15);
-  await expect(directory.getByRole("button", { name: "atlas", exact: true })).toBeVisible();
-  await summary.focus();
-  await page.keyboard.press("Enter");
-  await expect(directory).not.toHaveAttribute("open");
-  await expect(page.getByRole("textbox")).toBeInViewport({ ratio: 1 });
+  const screen = page.locator(".terminal-screen");
+  const input = page.getByRole("textbox");
+  await expect(page.locator(".terminal-window details")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Type a command|Back to prompt|whoami/ }),
+  ).toHaveCount(0);
+  for (const command of ["help", "whoami", "experience"]) {
+    await input.fill(command);
+    await input.press("Enter");
+    await expect(input).toBeInViewport({ ratio: 1 });
+    await expect
+      .poll(() => screen.evaluate((e) => Math.abs(e.scrollHeight - e.clientHeight - e.scrollTop)))
+      .toBeLessThan(2);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1),
+    ).toBe(true);
+  }
+  await expect(page.locator(".terminal-window details")).toHaveCount(0);
+  expect(await screen.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+  await screen.hover();
+  await page.mouse.wheel(0, -100000);
+  await expect.poll(() => screen.evaluate((e) => e.scrollTop)).toBe(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await input.fill("pwd");
+  await input.press("Enter");
+  await page.setViewportSize({ width: 375, height: 400 });
+  await expect(input).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(
+    true,
+  );
 });

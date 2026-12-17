@@ -5,7 +5,7 @@ test("portfolio discovery, command execution and keyboard controls", async ({ pa
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("I’m Bogdan.");
-  await expect(page.getByRole("button", { name: /whoami/ })).toBeVisible();
+  await expect(page.getByText(/Type help for available commands/)).toBeVisible();
   if (testInfo.project.name === "desktop") await expect(page.getByRole("textbox")).toBeFocused();
   await expect(page.locator(".command-output .eyebrow")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
@@ -16,7 +16,8 @@ test("portfolio discovery, command execution and keyboard controls", async ({ pa
     fullPage: true,
     animations: "disabled",
   });
-  await page.getByRole("button", { name: /whoami/ }).click();
+  await page.getByRole("textbox").fill("whoami");
+  await page.getByRole("textbox").press("Enter");
   await expect(page.locator(".command-output").getByText("ABOUT ME")).toBeVisible();
   const input = page.getByRole("textbox");
   await input.fill("opensource");
@@ -51,12 +52,7 @@ test("portfolio discovery, command execution and keyboard controls", async ({ pa
     page.locator(".command-output").last().getByText("Apr 2024 – Feb 2026", { exact: false }),
   ).toBeVisible();
   await expect(page.getByText("ABOUT ME", { exact: true })).toHaveCount(1);
-  await expect(
-    page
-      .locator(".command-output")
-      .last()
-      .getByRole("heading", { name: "Experience", exact: true }),
-  ).toBeInViewport();
+  await expect(input).toBeInViewport();
   const promptFollowsOutput = await page.locator(".prompt").evaluate((element) => {
     const entries = element.parentElement?.querySelectorAll(".transcript-entry");
     const entry = entries?.[entries.length - 1];
@@ -104,7 +100,7 @@ test("static introduction, metadata and CV work without JavaScript", async ({
   const page = await context.newPage();
   await page.goto(baseURL ?? "/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("I’m Bogdan.");
-  await expect(page.getByText("Available commands:")).toBeVisible();
+  await expect(page.getByText(/Type help for available commands/)).toBeVisible();
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     "content",
     "https://tsechoev.dev/og.png",

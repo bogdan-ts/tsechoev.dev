@@ -6,16 +6,15 @@ import { Terminal } from "../src/components/terminal";
 afterEach(cleanup);
 
 describe("interactive terminal", () => {
-  it("starts with quick commands and a collapsed directory, not whoami output", () => {
-    render(<Terminal />);
+  it("starts with a compact shell welcome, without menus or command buttons", () => {
+    const { container } = render(<Terminal />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("I’m Bogdan.");
-    const summary = screen.getByText("Available commands:");
-    const directory = summary.closest("details") as HTMLDetailsElement;
-    expect(directory.open).toBe(false);
-    expect(document.querySelector(".welcome-quick-commands")?.textContent).toBe("whoamicvhelp");
-    fireEvent.click(summary);
-    expect(directory.open).toBe(true);
-    expect(screen.getByRole("button", { name: /atlas/ })).toBeTruthy();
+    expect(screen.getByText(/Type.*help.*available commands/)).toBeTruthy();
+    expect(container.querySelector("details")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /whoami|Type a command|Back to prompt/ }),
+    ).toBeNull();
+    expect(screen.getByRole("textbox")).toBeTruthy();
     expect(screen.queryByText("ABOUT ME")).toBeNull();
   });
 
@@ -71,10 +70,10 @@ describe("interactive terminal", () => {
     ]);
   });
 
-  it("supports quick commands, theme changes, safe text errors and Ctrl+L", async () => {
+  it("supports typed commands, theme changes, safe text errors and Ctrl+L", async () => {
     const user = userEvent.setup();
     const { container } = render(<Terminal />);
-    await user.click(screen.getByRole("button", { name: /atlas/ }));
+    await user.type(screen.getByRole("textbox"), "atlas{Enter}");
     expect(screen.getAllByRole("listitem")).toHaveLength(19);
     expect(screen.getByText("19 countries and territories visited.")).toBeTruthy();
     expect(screen.getByRole("list", { name: "Visited countries and territories" })).toBeTruthy();
