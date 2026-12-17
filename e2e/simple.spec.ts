@@ -6,10 +6,10 @@ test("switch versions and read the complete profile without commands", async ({
   await page.goto("/");
   await page
     .getByRole("navigation", { name: "Site version" })
-    .getByRole("link", { name: "Simple" })
+    .getByRole("link", { name: "Profile" })
     .click();
   await expect(page).toHaveURL(/\/simple\//);
-  await expect(page.getByRole("link", { name: "Simple", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Profile", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
   );

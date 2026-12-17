@@ -11,7 +11,7 @@ export function SiteHeader({ version }: { version: "terminal" | "simple" | "pape
           Terminal
         </Link>
         <Link href="/simple/" aria-current={version === "simple" ? "page" : undefined}>
-          Simple
+          Profile
         </Link>
         <Link
           className="site-project-link"

@@ -22,7 +22,7 @@ for (const path of ["/simple/", "/paperboat/"]) {
     expect(JSON.parse((await script.getAttribute("data-cf-beacon")) ?? "{}")).toEqual({ token });
     await page.getByRole("link", { name: "Terminal", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
-    await page.getByRole("link", { name: "Simple", exact: true }).click();
+    await page.getByRole("link", { name: "Profile", exact: true }).click();
     await expect(page).toHaveURL(/\/simple\//);
     await expect(script).toHaveCount(1);
     await expect(page.locator("html")).toHaveAttribute("data-beacon-loads", "1", {

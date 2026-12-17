@@ -33,7 +33,7 @@ for (const theme of ["dark", "light"] as const) {
     );
     await page.goto("/");
     await page.locator(".site-title").focus();
-    for (const name of ["Terminal", "Simple", "Paperboat"]) {
+    for (const name of ["Terminal", "Profile", "Paperboat"]) {
       await page.keyboard.press("Tab");
       const link = page
         .getByRole("navigation", { name: "Site version" })
@@ -45,7 +45,7 @@ for (const theme of ["dark", "light"] as const) {
     const reference = await headerGeometry(page);
     await page
       .getByRole("navigation", { name: "Site version" })
-      .getByRole("link", { name: "Simple", exact: true })
+      .getByRole("link", { name: "Profile", exact: true })
       .click();
     await expect(page).toHaveURL(/\/simple\//);
     expect(await headerGeometry(page)).toEqual(reference);
