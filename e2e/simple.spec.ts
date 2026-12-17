@@ -8,7 +8,7 @@ test("switch versions and read the complete profile without commands", async ({
     .getByRole("navigation", { name: "Site version" })
     .getByRole("link", { name: "Profile" })
     .click();
-  await expect(page).toHaveURL(/\/simple\//);
+  await expect(page).toHaveURL(/\/profile\//);
   await expect(page.getByRole("link", { name: "Profile", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
@@ -39,7 +39,7 @@ test("switch versions and read the complete profile without commands", async ({
     .getByRole("navigation", { name: "Profile sections" })
     .getByRole("link", { name: "Atlas" })
     .click();
-  await expect(page).toHaveURL(/\/simple\/atlas\//);
+  await expect(page).toHaveURL(/\/profile\/atlas\//);
   await expect(page.locator("#atlas li")).toHaveCount(19);
   await expect(page.locator("canvas")).toHaveCount(1);
   await page.reload();
@@ -52,7 +52,7 @@ test("switch versions and read the complete profile without commands", async ({
 test("simple profile is statically available without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(`${baseURL}/simple/`);
+  await page.goto(`${baseURL}/profile/`);
   await expect(page.getByRole("heading", { name: "Experience", exact: true })).toHaveCount(1);
   await expect(page.locator("#atlas")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Download CV/ }).first()).toHaveAttribute(
@@ -75,8 +75,8 @@ test("simple profile is statically available without JavaScript", async ({ brows
 test("legacy globe URL redirects to Atlas without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto(`${baseURL}/simple/travel/`);
-  await expect(page).toHaveURL(/\/simple\/atlas\//);
+  await page.goto(`${baseURL}/profile/travel/`);
+  await expect(page).toHaveURL(/\/profile\/atlas\//);
   await expect(page.getByRole("heading", { level: 1, name: "Atlas" })).toBeVisible();
   await expect(page.locator("#atlas li")).toHaveCount(19);
   await context.close();
@@ -93,7 +93,7 @@ test("explicit contacts open normally and copy independently", async ({ page }) 
       },
     });
   });
-  await page.goto("/simple/");
+  await page.goto("/profile/");
   await page.getByRole("button", { name: "Copy Email", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Email copied.");
   await expect(page.locator("html")).toHaveAttribute("data-copied", "bogdan.tsechoev@gmail.com");
@@ -120,7 +120,7 @@ test("explicit contacts open normally and copy independently", async ({ page }) 
 
 test("compact theme toggle persists across versions and reload", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/simple/");
+  await page.goto("/profile/");
   await page.getByRole("button", { name: "Switch to light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.reload();
@@ -141,7 +141,7 @@ for (const saved of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme: saved === "dark" ? "light" : "dark" });
     await page.addInitScript((theme) => localStorage.setItem("portfolio-theme", theme), saved);
     await page.route("**/*.js", (route) => route.abort());
-    await page.goto("/simple/");
+    await page.goto("/profile/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", saved);
     expect(await page.locator("main").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
       saved === "dark" ? "rgb(20, 22, 20)" : "rgb(250, 251, 245)",

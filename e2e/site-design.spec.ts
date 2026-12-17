@@ -44,7 +44,7 @@ for (const theme of ["dark", "light"] as const) {
     page,
   }) => {
     await page.addInitScript((value) => localStorage.setItem("portfolio-theme", value), theme);
-    await page.goto("/simple/");
+    await page.goto("/profile/");
     const shortcuts = page.getByRole("navigation", { name: "On this page" });
     await expect(shortcuts.getByRole("link", { name: /Download CV/ })).toBeInViewport();
     await shortcuts.getByRole("link", { name: "Experience", exact: true }).click();
@@ -74,7 +74,7 @@ test("reduced motion exposes stopped state instead of an unavailable pause actio
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/simple/atlas/");
+  await page.goto("/profile/atlas/");
   await expect(page.getByText("Rotation off: reduced motion.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Pause rotation|Resume rotation/ })).toHaveCount(0);
   await expect(page.locator("canvas")).toBeVisible();

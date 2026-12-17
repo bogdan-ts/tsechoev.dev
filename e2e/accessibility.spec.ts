@@ -1,10 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
 
-for (const path of ["/", "/simple/", "/simple/atlas/"]) {
+for (const path of ["/", "/profile/", "/profile/atlas/"]) {
   test(`accessible static page and matching metadata: ${path}`, async ({ page, baseURL }) => {
     await page.goto(path);
-    if (path === "/simple/atlas/") {
+    if (path === "/profile/atlas/") {
       await expect(page.locator("canvas")).toBeVisible();
       await page.getByRole("button", { name: "Pause rotation" }).click();
     }
@@ -22,7 +22,7 @@ test("unavailable Canvas has a readable fallback instead of throwing", async ({ 
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await page.goto("/simple/atlas/");
+  await page.goto("/profile/atlas/");
   await expect(page.getByRole("status")).toHaveText(/Canvas is unavailable/);
   await expect(page.locator("#atlas li")).toHaveCount(19);
   await expect(page.getByRole("button", { name: "Pause rotation" })).toHaveCount(0);

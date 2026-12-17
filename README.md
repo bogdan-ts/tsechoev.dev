@@ -149,7 +149,7 @@ angle, tint and front/back depth vary; the sphere fully occludes background
 sparks. Comets share the existing pause, reduced-motion and visibility lifecycle.
 There are no comet timers or additional network assets.
 
-The canonical globe page is `/simple/atlas/`. The old `/simple/travel/` URL
+The canonical globe page is `/profile/atlas/`. The old `/simple/travel/` URL
 redirects there without JavaScript; `travel` remains a compatibility command alias.
 
 ## Prerecorded audio
@@ -180,3 +180,6 @@ Three.js is dynamically imported only by this route. River and reduced capsule
 physics are pure TypeScript; eight recycled chunks and a floating render origin
 bound resources. See [engineering notes](docs/paperboat/engineering.md) and
 [experience contract](docs/paperboat/spec.md).
+
+Profile is served at `/profile/`. Legacy `/simple/`, `/simple/atlas/` and `/simple/travel/` are static HTML redirects (including without JavaScript); canonical metadata and sitemap use `/profile/` routes.
+With JavaScript enabled, compatibility redirects also preserve query parameters and section fragments. Without JavaScript, the HTML fallback opens the canonical page root.

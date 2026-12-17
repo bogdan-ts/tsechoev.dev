@@ -47,14 +47,14 @@ for (const theme of ["dark", "light"] as const) {
       .getByRole("navigation", { name: "Site version" })
       .getByRole("link", { name: "Profile", exact: true })
       .click();
-    await expect(page).toHaveURL(/\/simple\//);
+    await expect(page).toHaveURL(/\/profile\//);
     expect(await headerGeometry(page)).toEqual(reference);
     await page.screenshot({ path: testInfo.outputPath("shared-header-simple.png") });
     await page
       .getByRole("navigation", { name: "Profile sections" })
       .getByRole("link", { name: "Atlas", exact: true })
       .click();
-    await expect(page).toHaveURL(/\/simple\/atlas\//);
+    await expect(page).toHaveURL(/\/profile\/atlas\//);
     expect(await headerGeometry(page)).toEqual(reference);
     await page
       .getByRole("navigation", { name: "Site version" })
