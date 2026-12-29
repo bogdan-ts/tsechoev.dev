@@ -1,0 +1,162 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Garden, inside } from "../../lib/rain-garden";
+import { painter } from "./paint";
+import styles from "./garden.module.css";
+
+function ambience() {
+  const ctx = new AudioContext();
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  noise.loop = true;
+  const filter = ctx.createBiquadFilter(),
+    gain = ctx.createGain();
+  filter.frequency.value = 2200;
+  gain.gain.value = 0.075;
+  noise.connect(filter).connect(gain).connect(ctx.destination);
+  noise.start();
+  const stream = ctx.createBiquadFilter();
+  stream.type = "bandpass";
+  stream.Q.value = 4;
+  noise.connect(stream).connect(gain);
+  return { ctx, stream };
+}
+
+export function Dish() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const model = useRef<Garden | null>(null);
+  const audio = useRef<ReturnType<typeof ambience> | null>(null);
+  const [sound, setSound] = useState(false);
+  const [edited, setEdited] = useState(false);
+  useEffect(() => {
+    if (!canvas.current) return;
+    const el = canvas.current;
+    const draw = painter(el);
+    model.current = new Garden();
+    model.current.launch(50, 10);
+    let last = 0,
+      id = 0;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function frame(time: number) {
+      id = requestAnimationFrame(frame);
+      if (time - last < 32) return;
+      last = time;
+      const g = model.current;
+      if (!g) return;
+      g.step();
+      if (audio.current) {
+        const { ctx, stream } = audio.current;
+        stream.frequency.setTargetAtTime(
+          420 + Math.min(900, g.water[3050] * 2000) + Math.random() * 180,
+          ctx.currentTime,
+          0.12,
+        );
+      }
+      draw(g, still ? 0 : time / 1000);
+    }
+    id = requestAnimationFrame(frame);
+    let drag: { id: number; x: number; y: number; stone: number; started: boolean } | null = null;
+    function point(e: PointerEvent) {
+      const r = el.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) * 100) / r.width,
+        y: ((e.clientY - r.top) * 100) / r.height,
+      };
+    }
+    function down(e: PointerEvent) {
+      if (drag || e.button !== 0) return;
+      const { x, y } = point(e);
+      if (!inside(x, y)) return;
+      el.setPointerCapture(e.pointerId);
+      if (!model.current) return;
+      const stone = model.current.stones.findIndex((p) => Math.hypot(p.x - x, p.y - y) < 6);
+      drag = { id: e.pointerId, x, y, stone, started: false };
+    }
+    function move(e: PointerEvent) {
+      if (!drag || drag.id !== e.pointerId) return;
+      const g = model.current;
+      if (!g) return;
+      const { x, y } = point(e);
+      const dx = x - drag.x,
+        dy = y - drag.y,
+        n = Math.ceil(Math.hypot(dx, dy));
+      if (!drag.started) {
+        if (n < 2) return;
+        g.save();
+        setEdited(true);
+        drag.started = true;
+      }
+      if (drag.stone >= 0) g.move(drag.stone, x, y);
+      else
+        for (let j = 0; j <= n; j++)
+          g.dig(drag.x + (dx * j) / (n || 1), drag.y + (dy * j) / (n || 1));
+      drag.x = x;
+      drag.y = y;
+    }
+    function end(e: PointerEvent) {
+      if (drag?.id !== e.pointerId) return;
+      if (!drag.started && e.type === "pointerup") model.current?.launch(drag.x, drag.y);
+      drag = null;
+    }
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    return () => {
+      cancelAnimationFrame(id);
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", end);
+      el.removeEventListener("pointercancel", end);
+      void audio.current?.ctx.close();
+      audio.current = null;
+    };
+  }, []);
+  function toggle() {
+    if (audio.current) {
+      void audio.current.ctx.close();
+      audio.current = null;
+    } else audio.current = ambience();
+    setSound(!!audio.current);
+  }
+  return (
+    <main className={styles.scene}>
+      <h1>Rain Garden</h1>
+      <canvas
+        ref={canvas}
+        width="900"
+        height="900"
+        aria-label="Rain garden with a winding stream"
+        aria-describedby="hint"
+      />
+      <p id="hint">Drag soil or stones. Tap water for a leaf.</p>
+      <div>
+        <button onClick={toggle} aria-pressed={sound}>
+          Sound {sound ? "on" : "off"}
+        </button>
+        <button onClick={() => model.current?.launch(50, 10)}>Float leaf</button>
+        <button
+          disabled={!edited}
+          onClick={() => {
+            model.current?.undo();
+            setEdited(!!model.current?.history.length);
+          }}
+        >
+          Undo
+        </button>
+        <button
+          disabled={!edited}
+          onClick={() => {
+            model.current = new Garden();
+            setEdited(false);
+          }}
+        >
+          Reset
+        </button>
+      </div>
+    </main>
+  );
+}

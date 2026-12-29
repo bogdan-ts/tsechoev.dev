@@ -7,5 +7,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/profile/`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/profile/atlas/`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/paperboat/`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE_URL}/rain-garden/`, changeFrequency: "monthly", priority: 0.5 },
   ];
 }

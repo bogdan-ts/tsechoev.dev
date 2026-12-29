@@ -1,0 +1,18 @@
+# Rain Garden
+
+A quiet browser toy alongside Paperboat at /rain-garden/. No goals, currency or failure state.
+
+## 1. Playable slice
+
+- One shallow ceramic dish seen from above. Rain, moss, a spring, a lower pool and a spillway. Water moves on its own before any input.
+- Drag through soil to lower the bed. Only connected downhill terrain should carry water. Drag a stone to divert flow. Tap water to float a leaf. Undo the last edit or restore the original layout.
+- Opt in to procedural rain and running water. No external audio or music.
+- Verify the water model in isolation, then exercise the exported route on desktop and phone. Keep site navigation and the terminal usable at narrow widths.
+
+## 2. Playtest
+
+Can a new player open a second channel, see why water stops, then move a stone and launch another leaf without instructions? Tune the slope, current, touch targets and sound before adding content. Measure frame pacing on a real phone.
+
+## 3. Longer sessions
+
+Add a smoothing gesture, local saves with restore, an observation view, keyboard terrain editing and richer material-specific audio. Test a tipping fern, wet moss and small cascades only after the simple loop feels good.

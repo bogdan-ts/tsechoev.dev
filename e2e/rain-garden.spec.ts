@@ -1,0 +1,22 @@
+import { test, expect } from "./fixtures";
+test("garden is reachable, editable and fits the viewport", async ({ page }) => {
+  await page.goto("/paperboat/");
+  await page.getByRole("link", { name: "Rain Garden" }).click();
+  await expect(page).toHaveURL(/\/rain-garden\//);
+  const canvas = page.locator("canvas");
+  await expect(canvas).toBeVisible();
+  const box = await canvas.boundingBox();
+  if (!box) throw Error("Missing dish");
+  const x = box.x + box.width / 2;
+  await page.mouse.move(x, box.y + box.height * 0.1);
+  await page.mouse.down();
+  await page.mouse.move(x, box.y + box.height * 0.55, { steps: 10 });
+  await page.mouse.up();
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(undo).toBeDisabled();
+  await page.getByRole("button", { name: "Sound off" }).click();
+  await expect(page.getByRole("button", { name: "Sound on" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

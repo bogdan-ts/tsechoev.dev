@@ -1,0 +1,16 @@
+import { SiteHeader } from "../../components/site-header";
+import { siteMetadata } from "../../lib/site-metadata";
+import { Dish } from "./dish";
+export const metadata = siteMetadata(
+  "Rain Garden | A tiny water garden",
+  "/rain-garden/",
+  "Carve a stream, move stones and float a leaf through a miniature garden in the rain.",
+);
+export default function Page() {
+  return (
+    <div className="site-shell">
+      <SiteHeader version="rain-garden" />
+      <Dish />
+    </div>
+  );
+}

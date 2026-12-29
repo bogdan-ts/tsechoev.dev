@@ -2,7 +2,11 @@ import { SiteTitle } from "./site-title";
 import { ThemeToggle } from "./theme-toggle";
 import Link from "next/link";
 
-export function SiteHeader({ version }: { version: "terminal" | "simple" | "paperboat" }) {
+export function SiteHeader({
+  version,
+}: {
+  version: "terminal" | "simple" | "paperboat" | "rain-garden";
+}) {
   return (
     <header className="site-header">
       <SiteTitle />
@@ -20,6 +24,9 @@ export function SiteHeader({ version }: { version: "terminal" | "simple" | "pape
           aria-current={version === "paperboat" ? "page" : undefined}
         >
           Paperboat
+        </Link>
+        <Link href="/rain-garden/" aria-current={version === "rain-garden" ? "page" : undefined}>
+          Rain Garden
         </Link>
         <ThemeToggle />
       </nav>
