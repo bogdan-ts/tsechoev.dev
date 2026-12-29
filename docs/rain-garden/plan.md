@@ -20,3 +20,7 @@ Add a smoothing gesture, local saves with restore, an observation view, keyboard
 ## Overhead iteration
 
 Fixed overhead view. Keep the center open for drawing between an upper-left spring and lower-right pool. An existing stream skirts the left bank. A stroke cuts the soil immediately, but the advancing water must take time to reach it. Undo restores both the terrain and water state. Keep edge vegetation outside the primary drawing path. No container or orbit controls.
+
+## Toy garden art pass
+
+Retain the fixed editable playfield. Use a sunlit sculpted clearing, depth-tinted turquoise water, raised banks, rounded wet stones and small glints. Light comes from the upper left. Check the actual moving scene at phone and desktop sizes; a background plate must never replace interactive terrain.
