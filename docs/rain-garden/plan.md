@@ -24,3 +24,7 @@ Fixed overhead view. Keep the center open for drawing between an upper-left spri
 ## Toy garden art pass
 
 Retain the fixed editable playfield. Use a sunlit sculpted clearing, depth-tinted turquoise water, raised banks, rounded wet stones and small glints. Light comes from the upper left. Check the actual moving scene at phone and desktop sizes; a background plate must never replace interactive terrain.
+
+## Water pass
+
+Shallow sand and pebbles show through the water. Use a deeper blue in pools, moving sunlight on the bed and broken foam along the live shoreline. Keep all effects procedural and verify a freshly dug path in the browser.

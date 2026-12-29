@@ -151,14 +151,21 @@ export function painter(canvas: HTMLCanvasElement) {
           const ripple =
             Math.sin(X * 0.56 + Math.cos(Y * 0.79 + t * 0.7) + t * 0.65) +
             Math.cos(Y * 0.76 + Math.sin(X * 0.48 - t * 0.8) - t * 0.55);
-          const sparkle = Math.max(0, Math.sin(Y * 5 + 2 * ripple + t * 2) + ripple - 2.55) * 180;
-          const deep = Math.min(1, depth * 1.3) * Math.min(1, (coverage - 0.46) * 2.8);
-          const rim = Math.max(0, 1 - Math.abs(coverage - 0.51) * 9);
-          const light = 7 * ripple + sparkle - 29 * slope + 8 * Math.cos(Y * 0.33 - X * 0.29);
-          data[k] = 69 - 61 * deep + light + rim * 132;
-          data[k + 1] = 218 - 60 * deep + light + rim * 50;
-          data[k + 2] = 204 - 6 * deep + light + rim * 66;
-          data[k + 3] = 249;
+          // Caustics move across the bed independently of the surface.
+          const wave =
+            Math.sin(X * 1.35 + ripple * 0.9 + t * 0.52) +
+            Math.cos(Y * 1.67 - ripple * 0.62 - t * 0.71);
+          const lightLine = Math.max(0, 1 - Math.abs(wave + 0.24 * Math.cos(X + Y - t)) * 3);
+          const deep = Math.min(1, Math.sqrt(depth * 1.7)) * Math.min(1, (coverage - 0.46) * 2.65);
+          const crest = Math.sin(X * 1.22 + Y * 0.74 + t * 1.9 + ripple);
+          const foam =
+            Math.max(0, 1 - Math.abs(coverage - 0.56 - 0.061 * crest) * 10) * (0.62 + 0.38 * crest);
+          const light =
+            9 * ripple + 32 * lightLine * lightLine - 35 * slope + Math.max(0, wave - 1.6) * 73;
+          data[k] = 77 - 66 * deep + light + foam * 177;
+          data[k + 1] = 230 - 99 * deep + light + foam * 108;
+          data[k + 2] = 208 + 12 * deep + light * 0.64 + foam * 70;
+          data[k + 3] = 190 + deep * 63 + foam * 54;
         }
     }
     l.putImageData(pixels, 0, 0);
@@ -168,13 +175,24 @@ export function painter(canvas: HTMLCanvasElement) {
     c.shadowOffsetY = 6;
     c.drawImage(layer, -0.1, -0.1, 100, 100);
     c.restore();
-    for (let i = 0; i < 10000; i += 7) {
+    // Stable gravel positions with a small refractive offset.
+    for (let i = 101; i < 9899; i += 3) {
+      if (wetness[i] < 0.85 || w[i] < 0.025 || w[i] > 0.66) continue;
+      const phase = i * 73.53;
+      if (Math.sin(phase) < 0.35) continue;
+      const x = (i % 100) + 0.24 * Math.sin(t * 1.8 + phase),
+        y = Math.floor(i / 100) + 0.19 * Math.cos(t + phase);
+      const r = 0.26 + 0.36 * Math.cos(phase) ** 2;
+      oval(c, x, y + 0.1, r, r * 0.79, "#08466b52");
+      oval(c, x - 0.08, y - 0.09, r * 0.88, r * 0.62, "#d4f8d83d");
+    }
+    for (let i = 0; i < 10000; i += 11) {
       if (w[i] < 0.06) continue;
       const pulse = Math.sin(i * 1.37 + t * 2.7);
       if (pulse < 0.87) continue;
       const x = i % 100,
         y = Math.floor(i / 100),
-        r = (pulse - 0.87) * 7;
+        r = (pulse - 0.87) * 10;
       oval(c, x, y, r, 0.13, "#fffef2db");
       if (i % 3 === 0) oval(c, x, y, 0.13, r * 0.9, "#fffef2db");
     }
