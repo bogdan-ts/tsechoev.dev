@@ -1,7 +1,12 @@
 import { test, expect } from "./fixtures";
-test("garden is reachable, editable and fits the viewport", async ({ page }) => {
+test("unlisted garden is directly reachable, editable and fits the viewport", async ({ page }) => {
   await page.goto("/paperboat/");
-  await page.getByRole("link", { name: "Rain Garden" }).click();
+  await expect(page.locator('a[href="/rain-garden/"]')).toHaveCount(0);
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  expect(await sitemap.text()).not.toContain("/rain-garden/");
+  await page.goto("/rain-garden/");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page).toHaveURL(/\/rain-garden\//);
   const canvas = page.locator("canvas");
   await expect(canvas).toBeVisible();

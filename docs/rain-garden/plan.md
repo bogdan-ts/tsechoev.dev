@@ -1,10 +1,10 @@
 # Rain Garden
 
-A quiet browser toy alongside Paperboat at /rain-garden/. No goals, currency or failure state.
+Unlisted prototype at /rain-garden/. Keep it out of navigation and the sitemap, with noindex, until approved. No goals, currency or failure state.
 
 ## 1. Playable slice
 
-- One shallow ceramic dish seen from above. Rain, moss, a spring, a lower pool and a spillway. Water moves on its own before any input.
+- Retire the ceramic container and the current art style. Review new scene concepts before rebuilding the renderer. Rain, moss, a spring, a lower pool and a spillway. Water moves on its own before any input.
 - Drag through soil to lower the bed. Only connected downhill terrain should carry water. Drag a stone to divert flow. Tap water to float a leaf. Undo the last edit or restore the original layout.
 - Opt in to procedural rain and running water. No external audio or music.
 - Verify the water model in isolation, then exercise the exported route on desktop and phone. Keep site navigation and the terminal usable at narrow widths.

@@ -25,9 +25,6 @@ export function SiteHeader({
         >
           Paperboat
         </Link>
-        <Link href="/rain-garden/" aria-current={version === "rain-garden" ? "page" : undefined}>
-          Rain Garden
-        </Link>
         <ThemeToggle />
       </nav>
     </header>
