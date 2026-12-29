@@ -1,6 +1,6 @@
 import { SiteHeader } from "../../components/site-header";
 import { siteMetadata } from "../../lib/site-metadata";
-import { Dish } from "./dish";
+import { GardenScene } from "./garden";
 export const metadata = {
   ...siteMetadata(
     "Rain Garden | A tiny water garden",
@@ -13,7 +13,7 @@ export default function Page() {
   return (
     <div className="site-shell">
       <SiteHeader version="rain-garden" />
-      <Dish />
+      <GardenScene />
     </div>
   );
 }

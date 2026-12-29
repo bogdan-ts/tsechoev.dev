@@ -16,3 +16,7 @@ Can a new player open a second channel, see why water stops, then move a stone a
 ## 3. Longer sessions
 
 Add a smoothing gesture, local saves with restore, an observation view, keyboard terrain editing and richer material-specific audio. Test a tipping fern, wet moss and small cascades only after the simple loop feels good.
+
+## Overhead iteration
+
+Fixed overhead view. Keep the center open for drawing between an upper-left spring and lower-right pool. An existing stream skirts the left bank. A stroke cuts the soil immediately, but the advancing water must take time to reach it. Undo restores both the terrain and water state. Keep edge vegetation outside the primary drawing path. No container or orbit controls.

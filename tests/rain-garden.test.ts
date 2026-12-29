@@ -28,3 +28,19 @@ it("carries a leaf downstream", () => {
   for (let n = 0; n < 120; n++) g.step();
   expect(g.leaf?.y).toBeGreaterThan(22);
 });
+it("lets water catch up with a drawn channel and undoes the wet footprint", () => {
+  const g = new Garden();
+  expect(g.water[2225]).toBeGreaterThan(0.04);
+  expect(g.water[8268]).toBeGreaterThan(0.04);
+  expect(g.water[5046]).toBe(0);
+  const original = g.bed[5046];
+  g.save();
+  for (let n = 0; n <= 120; n++) g.dig(25 + n * 0.375, 22 + n * 0.5);
+  expect(g.bed[5046]).toBeLessThan(original);
+  expect(g.water[5046]).toBe(0);
+  for (let n = 0; n < 550; n++) g.step();
+  expect(g.water[5046]).toBeGreaterThan(0.01);
+  g.undo();
+  expect(g.water[5046]).toBe(0);
+  expect(g.bed[5046]).toBe(original);
+});

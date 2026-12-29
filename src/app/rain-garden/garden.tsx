@@ -25,7 +25,7 @@ function ambience() {
   return { ctx, stream };
 }
 
-export function Dish() {
+export function GardenScene() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const model = useRef<Garden | null>(null);
   const audio = useRef<ReturnType<typeof ambience> | null>(null);
@@ -36,21 +36,22 @@ export function Dish() {
     const el = canvas.current;
     const draw = painter(el);
     model.current = new Garden();
-    model.current.launch(50, 10);
+    model.current.launch(25, 22);
     let last = 0,
       id = 0;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     function frame(time: number) {
       id = requestAnimationFrame(frame);
       if (time - last < 32) return;
+      const steps = Math.min(9, Math.max(1, Math.round((time - last) * 0.09)));
       last = time;
       const g = model.current;
       if (!g) return;
-      g.step();
+      for (let n = 0; n < steps; n++) g.step();
       if (audio.current) {
         const { ctx, stream } = audio.current;
         stream.frequency.setTargetAtTime(
-          420 + Math.min(900, g.water[3050] * 2000) + Math.random() * 180,
+          420 + Math.min(900, g.current * 22) + Math.random() * 180,
           ctx.currentTime,
           0.12,
         );
@@ -132,12 +133,12 @@ export function Dish() {
         aria-label="Rain garden with a winding stream"
         aria-describedby="hint"
       />
-      <p id="hint">Drag soil or stones. Tap water for a leaf.</p>
+      <p id="hint">Drag to dig. Move stones. Tap water for a leaf.</p>
       <div>
         <button onClick={toggle} aria-pressed={sound}>
           Sound {sound ? "on" : "off"}
         </button>
-        <button onClick={() => model.current?.launch(50, 10)}>Float leaf</button>
+        <button onClick={() => model.current?.launch(25, 22)}>Float leaf</button>
         <button
           disabled={!edited}
           onClick={() => {
