@@ -34,10 +34,21 @@ function objects(canvas: HTMLCanvasElement, c: Brush) {
     g.stones.forEach(({ x, y }, n) => {
       c.save();
       c.translate(x, y - 0.35);
-      c.shadowColor = "#4a250e9e";
-      c.shadowBlur = 12;
-      c.shadowOffsetX = 5;
-      c.shadowOffsetY = 10;
+      const foot = (n === 2 ? 3.9 : 4.45) * stretch;
+      const contact = c.createRadialGradient(0, 0, 0, 0, 0, 5.6);
+      contact.addColorStop(0, "#5e2c0cca");
+      contact.addColorStop(0.64, "#803d1485");
+      contact.addColorStop(1, "#863c1000");
+      c.save();
+      c.translate(0.1, foot);
+      c.scale(1, 0.34);
+      c.fillStyle = contact;
+      c.fillRect(-6, -6, 12, 12);
+      c.restore();
+      c.shadowColor = "#73380885";
+      c.shadowBlur = 8;
+      c.shadowOffsetX = 3;
+      c.shadowOffsetY = 4;
       sprite(c, sheet, n, 12.4, 12.4 * stretch);
       c.restore();
     });
@@ -48,10 +59,22 @@ function objects(canvas: HTMLCanvasElement, c: Brush) {
       c.save();
       c.translate(x, y + 0.09 * Math.sin(t * 3));
       c.scale(1 / stretch, stretch);
-      c.rotate(angle + 0.72 + 0.12 * Math.sin(t * 1.9));
+      c.rotate(angle);
+      const speed = Math.hypot(drift.x, drift.y);
+      if (speed > 0.08) {
+        c.lineWidth = 0.14;
+        for (const side of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(0.9, side * 0.8);
+          c.quadraticCurveTo(-0.5, side * 1.95, -2.6, side * (1.55 + 0.18 * Math.sin(t * 5)));
+          c.strokeStyle = "rgba(226,255,248," + 0.62 * speed + ")";
+          c.stroke();
+        }
+      }
+      c.rotate(0.72 + 0.12 * Math.sin(t * 1.9));
       c.shadowColor = "#082f419c";
       c.shadowBlur = 5;
-      c.shadowOffsetY = 5;
+      c.shadowOffsetY = 2;
       sprite(c, sheet, 3, 5.45, 5.45);
       c.restore();
     }

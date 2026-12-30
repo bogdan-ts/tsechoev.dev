@@ -40,3 +40,7 @@ Keep the simulation grid independent of rendering. Reconstruct the wet outline w
 ## Stones and leaf
 
 Use three distinct silhouettes with soft contact shadows and an amber beech leaf. Keep the stone footprint close to the existing simulation obstacle. Compensate for viewport stretch when rotating the leaf. Its heading should ease along the shortest arc and stay stable in still water.
+
+## Material consistency
+
+Use rounded, softly shaded forms instead of photographic cutouts. Ground each stone with short warm contact shadows. Give the leaf a subtle wake that fades at rest.
