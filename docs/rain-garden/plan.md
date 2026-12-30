@@ -36,3 +36,7 @@ Replace the bright pool effect with Paperboat's linear deep and shallow colors, 
 ## Continuous banks
 
 Keep the simulation grid independent of rendering. Reconstruct the wet outline with smooth first derivatives across cell seams, preserve narrow channels and antialias the boundary. Shade a narrow sandy bevel rather than painting the whole dry basin as a shadow. Round the initial route without modifying player strokes. Inspect a pool and a new branch at desktop and mobile scale.
+
+## Stones and leaf
+
+Use three distinct silhouettes with soft contact shadows and an amber beech leaf. Keep the stone footprint close to the existing simulation obstacle. Compensate for viewport stretch when rotating the leaf. Its heading should ease along the shortest arc and stay stable in still water.

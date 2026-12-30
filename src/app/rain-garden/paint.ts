@@ -1,3 +1,4 @@
+import { turnLeaf } from "../../lib/rain-leaf";
 import { shoreField, surface } from "../../lib/rain-shore";
 import { type Garden, floor } from "../../lib/rain-garden";
 type Brush = CanvasRenderingContext2D;
@@ -6,85 +7,56 @@ function brush(el: HTMLCanvasElement) {
   if (!context) throw Error("Canvas unavailable");
   return context;
 }
-function oval(
-  c: Brush,
-  x: number,
-  y: number,
-  a: number,
-  b: number,
-  color: string | CanvasGradient,
-) {
-  c.fillStyle = color;
-  c.beginPath();
-  c.ellipse(x, y, a, b, 0, 0, Math.PI * 2);
-  c.fill();
+function sprite(c: Brush, sheet: HTMLImageElement, n: number, width: number, height: number) {
+  const tile = sheet.naturalWidth / 2;
+  c.drawImage(
+    sheet,
+    (n % 2) * tile,
+    Math.floor(n / 2) * tile,
+    tile,
+    tile,
+    -width / 2,
+    -height / 2,
+    width,
+    height,
+  );
 }
-function shade(c: Brush, x: number, y: number, r: number, ...colors: string[]) {
-  const g = c.createRadialGradient(x - r * 0.32, y - r * 0.42, 0, x, y, r);
-  colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
-  return g;
-}
-function stone(c: Brush, x: number, y: number, n: number) {
-  c.save();
-  c.translate(x, y);
-  c.scale(1, 0.92);
-  c.beginPath();
-  for (let j = 0; j <= 60; j++) {
-    const a = (j * Math.PI) / 30,
-      r = 1 + 0.045 * Math.sin(3 * a + n) + 0.025 * Math.cos(5 * a);
-    c.lineTo(5.5 * r * Math.cos(a), 4.6 * r * Math.sin(a));
-  }
-  c.closePath();
-  c.shadowColor = "#60330bd9";
-  c.shadowBlur = 15;
-  c.shadowOffsetX = 8;
-  c.shadowOffsetY = 16;
-  c.fillStyle = "#51413f";
-  c.fill();
-  c.shadowColor = "transparent";
-  c.shadowOffsetX = 0;
-  c.shadowOffsetY = 0;
-  c.clip();
-  c.fillStyle = shade(c, 0, -0.7, 5.7, "#ffefd2", "#cabda7", "#998e86", "#746765", "#4b4143");
-  c.fillRect(-6, -6, 12, 12);
-  oval(c, -2.4, -2.6, 1.12, 0.42, "#fffde283");
-  oval(c, -0.8, -3, 0.29, 0.21, "#fffde2a0");
-  for (let j = 0; j <= n + 1; j++) {
-    const u = 2.8 - j * 1.52,
-      v = -2.4 - Math.sin(j) * 0.87;
-    oval(c, u + 0.13, v + 0.42, 1.62, 1.32, "#39291960");
-    oval(c, u, v, 1.55, 1.23, shade(c, u, v, 1.58, "#dff554", "#91c226", "#428327"));
-  }
-  oval(c, 1.8, 0.4, 0.69, 0.66, shade(c, 1.8, 0.4, 0.7, "#f8fffc", "#b4c8bf90", "#57483f90"));
-  oval(c, 1.56, 0.14, 0.21, 0.17, "#ffffff");
-  c.restore();
-}
-function maple(c: Brush, t: number) {
-  c.save();
-  c.scale(1, 0.89);
-  c.rotate(0.7 + 0.24 * Math.sin(t));
-  c.shadowColor = "#13211399";
-  c.shadowBlur = 5;
-  c.shadowOffsetY = 6;
-  c.fillStyle = shade(c, 0, 0, 4, "#ffec68", "#ff7816", "#d33c11");
-  c.beginPath();
-  for (let i = 0; i < 14; i++) {
-    const a = (i * Math.PI) / 7 - Math.PI / 2,
-      r = i % 2 ? 1.75 : 3.35 + 0.63 * Math.cos(a + 1.57);
-    c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  c.closePath();
-  c.fill();
-  c.shadowColor = "transparent";
-  c.lineWidth = 0.11;
-  c.strokeStyle = "#ffe59e";
-  for (let j = -2; j <= 2; j++) {
-    c.beginPath();
-    c.moveTo(0, j === 0 ? 3.9 : 0.45);
-    c.lineTo(2.65 * Math.sin(j * 0.9), -2.65 * Math.cos(j * 0.9));
-    c.stroke();
-  }
-  c.restore();
+
+function objects(canvas: HTMLCanvasElement, c: Brush) {
+  const sheet = new Image();
+  sheet.src = "/rain-garden/river-objects.webp";
+  let angle = 0.6,
+    last = 0;
+  return (g: Garden, t: number) => {
+    if (!sheet.complete || !sheet.naturalWidth) return;
+    const ratio = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    const stretch = Math.sqrt(ratio);
+    g.stones.forEach(({ x, y }, n) => {
+      c.save();
+      c.translate(x, y - 0.35);
+      c.shadowColor = "#4a250e9e";
+      c.shadowBlur = 12;
+      c.shadowOffsetX = 5;
+      c.shadowOffsetY = 10;
+      sprite(c, sheet, n, 12.4, 12.4 * stretch);
+      c.restore();
+    });
+    if (g.leaf) {
+      const { x, y } = g.leaf;
+      const drift = g.drift(Math.round(y) * 100 + Math.round(x));
+      angle = turnLeaf(angle, drift.x * ratio, drift.y, Math.min(0.1, t - last));
+      c.save();
+      c.translate(x, y + 0.09 * Math.sin(t * 3));
+      c.scale(1 / stretch, stretch);
+      c.rotate(angle + 0.72 + 0.12 * Math.sin(t * 1.9));
+      c.shadowColor = "#082f419c";
+      c.shadowBlur = 5;
+      c.shadowOffsetY = 5;
+      sprite(c, sheet, 3, 5.45, 5.45);
+      c.restore();
+    }
+    last = t;
+  };
 }
 // Canvas equivalent of Paperboat's warped value noise and linear palette.
 const lattice = Float32Array.from({ length: 4096 }, (_, i) => {
@@ -118,6 +90,7 @@ function channel(v: number) {
 export function painter(canvas: HTMLCanvasElement) {
   const c = brush(canvas),
     layer = document.createElement("canvas");
+  const drawObjects = objects(canvas, c);
   const scale = 5,
     size = scale * 100;
   layer.width = layer.height = size;
@@ -234,13 +207,7 @@ export function painter(canvas: HTMLCanvasElement) {
       c.stroke();
     }
     c.restore();
-    g.stones.forEach(({ x, y }, n) => stone(c, x, y, n));
-    if (g.leaf) {
-      c.save();
-      c.translate(g.leaf.x, g.leaf.y);
-      maple(c, t);
-      c.restore();
-    }
+    drawObjects(g, t);
     for (let i = 0; i < 145; i++) {
       const f = t * 1.17 + i * 0.381,
         cycle = Math.floor(f),
