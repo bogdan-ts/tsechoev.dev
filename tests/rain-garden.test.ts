@@ -44,3 +44,11 @@ it("lets water catch up with a drawn channel and undoes the wet footprint", () =
   expect(g.water[5046]).toBe(0);
   expect(g.bed[5046]).toBe(original);
 });
+
+it("exposes downstream drift only on flowing cells", () => {
+  const g = new Garden();
+  expect(g.drift(5050)).toEqual({ x: 0, y: 0 });
+  const flow = g.drift(4410);
+  expect(flow.y).toBeGreaterThan(0);
+  expect(Math.hypot(flow.x, flow.y)).toBeLessThanOrEqual(1.00001);
+});

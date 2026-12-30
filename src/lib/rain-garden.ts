@@ -106,6 +106,12 @@ export class Garden {
     if (this.water[Math.round(y) * 100 + Math.round(x)] > 0.01) this.leaf = { x, y };
   }
   current = 0;
+  drift(i: number) {
+    const x = this.vx[i],
+      y = this.vy[i];
+    const speed = Math.max(0.025, Math.hypot(x, y));
+    return { x: x / speed, y: y / speed };
+  }
   step() {
     this.current = 0;
     const { water: w, delta, vx, vy, bed, blocked } = this;
@@ -138,9 +144,9 @@ export class Garden {
     const p = this.leaf;
     if (p) {
       const i = Math.round(p.y) * 100 + Math.round(p.x);
-      const k = 0.36 / Math.max(0.025, Math.hypot(vx[i], vy[i]));
-      const x = p.x + k * vx[i],
-        y = p.y + k * vy[i];
+      const drift = this.drift(i);
+      const x = p.x + 0.36 * drift.x,
+        y = p.y + 0.36 * drift.y;
       if (w[Math.round(y) * 100 + Math.round(x)] > 0.005) this.leaf = { x, y };
     }
   }

@@ -28,3 +28,7 @@ Retain the fixed editable playfield. Use a sunlit sculpted clearing, depth-tinte
 ## Water pass
 
 Shallow sand and pebbles show through the water. Use a deeper blue in pools, moving sunlight on the bed and broken foam along the live shoreline. Keep all effects procedural and verify a freshly dug path in the browser.
+
+## Paperboat water direction
+
+Replace the bright pool effect with Paperboat's linear deep and shallow colors, warped noise and subdued highlights. Determine shore distance from the live flood mask rather than fixed river UVs. Carry small highlights along the simulated current. No decorative stars or gravel dots.

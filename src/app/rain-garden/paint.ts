@@ -85,6 +85,35 @@ function maple(c: Brush, t: number) {
   }
   c.restore();
 }
+// Canvas equivalent of Paperboat's warped value noise and linear palette.
+const lattice = Float32Array.from({ length: 4096 }, (_, i) => {
+  const h = Math.sin((i % 64) * 127.1 + Math.floor(i / 64) * 311.7) * 43758.5453;
+  return h - Math.floor(h);
+});
+function smooth(v: number) {
+  return v * v * (3 - 2 * v);
+}
+function noise(x: number, y: number) {
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    u = smooth(x - i),
+    v = smooth(y - j);
+  const a = i & 63,
+    b = (i + 1) & 63,
+    c = (j & 63) * 64,
+    d = ((j + 1) & 63) * 64;
+  return (
+    (lattice[c + a] * (1 - u) + lattice[c + b] * u) * (1 - v) +
+    (lattice[d + a] * (1 - u) + lattice[d + b] * u) * v
+  );
+}
+const srgb = Uint8ClampedArray.from(
+  { length: 1025 },
+  (_, i) => 255 * (1.055 * (i / 1024) ** (1 / 2.4) - 0.055),
+);
+function channel(v: number) {
+  return srgb[Math.min(1024, Math.max(0, Math.round(v * 1024)))];
+}
 export function painter(canvas: HTMLCanvasElement) {
   const c = brush(canvas),
     layer = document.createElement("canvas");
@@ -146,26 +175,27 @@ export function painter(canvas: HTMLCanvasElement) {
             data[k + 3] = Math.min(243, height * 130 + Math.abs(slope) * 98);
             continue;
           }
-          const X = x + u,
-            Y = y + v;
-          const ripple =
-            Math.sin(X * 0.56 + Math.cos(Y * 0.79 + t * 0.7) + t * 0.65) +
-            Math.cos(Y * 0.76 + Math.sin(X * 0.48 - t * 0.8) - t * 0.55);
-          // Caustics move across the bed independently of the surface.
-          const wave =
-            Math.sin(X * 1.35 + ripple * 0.9 + t * 0.52) +
-            Math.cos(Y * 1.67 - ripple * 0.62 - t * 0.71);
-          const lightLine = Math.max(0, 1 - Math.abs(wave + 0.24 * Math.cos(X + Y - t)) * 3);
-          const deep = Math.min(1, Math.sqrt(depth * 1.7)) * Math.min(1, (coverage - 0.46) * 2.65);
-          const crest = Math.sin(X * 1.22 + Y * 0.74 + t * 1.9 + ripple);
-          const foam =
-            Math.max(0, 1 - Math.abs(coverage - 0.56 - 0.061 * crest) * 10) * (0.62 + 0.38 * crest);
-          const light =
-            9 * ripple + 32 * lightLine * lightLine - 35 * slope + Math.max(0, wave - 1.6) * 73;
-          data[k] = 77 - 66 * deep + light + foam * 177;
-          data[k + 1] = 230 - 99 * deep + light + foam * 108;
-          data[k + 2] = 208 + 12 * deep + light * 0.64 + foam * 70;
-          data[k + 3] = 190 + deep * 63 + foam * 54;
+          const X = (x + u) * 0.45,
+            Y = (y + v) * 0.42 - t * 0.26;
+          const qx = X + 0.9 * (noise(X * 0.7 + t * 0.04, Y * 0.7) - 0.5);
+          const qy = Y + 0.9 * (noise(X * 0.7 + 8.7, Y * 0.7 + 2.1) - 0.5);
+          const grain = noise(qx * 1.6, qy * 1.6) * 0.6 + noise(qx * 3.8, qy * 3.8) * 0.4;
+          const edge = Math.max((1 - coverage) / 0.54, 1 - Math.min(1, depth * 3.2));
+          const mix = 0.18 + 0.63 * edge * edge + 0.19 * grain;
+          const net = Math.abs(
+            Math.sin(qx * 4.3 + Math.sin(qy * 3.1)) + Math.sin(qy * 4.5 + Math.sin(qx * 2.7)),
+          );
+          const sun =
+            (1 - smooth(Math.min(1, Math.max(0, (net - 0.02) / 0.15)))) * (0.2 + 0.55 * grain);
+          const glint =
+            Math.max(0, Math.sin(qx * 2.8 + qy * 2.1 + t * 0.18) * 0.5 + 0.5) ** 26 *
+            Math.max(0, grain - 0.55);
+          const shore = Math.max(0, 1 - (coverage - 0.46) * 9) * (0.17 + 0.37 * grain);
+          const light = glint + shore;
+          data[k] = channel(0.025 + 0.095 * mix + 0.11 * sun + 0.72 * light);
+          data[k + 1] = channel(0.19 + 0.24 * mix + 0.23 * sun + 0.68 * light);
+          data[k + 2] = channel(0.3 + 0.13 * mix + 0.23 * sun + 0.55 * light);
+          data[k + 3] = 255;
         }
     }
     l.putImageData(pixels, 0, 0);
@@ -175,27 +205,23 @@ export function painter(canvas: HTMLCanvasElement) {
     c.shadowOffsetY = 6;
     c.drawImage(layer, -0.1, -0.1, 100, 100);
     c.restore();
-    // Stable gravel positions with a small refractive offset.
-    for (let i = 101; i < 9899; i += 3) {
-      if (wetness[i] < 0.85 || w[i] < 0.025 || w[i] > 0.66) continue;
-      const phase = i * 73.53;
-      if (Math.sin(phase) < 0.35) continue;
-      const x = (i % 100) + 0.24 * Math.sin(t * 1.8 + phase),
-        y = Math.floor(i / 100) + 0.19 * Math.cos(t + phase);
-      const r = 0.26 + 0.36 * Math.cos(phase) ** 2;
-      oval(c, x, y + 0.1, r, r * 0.79, "#08466b52");
-      oval(c, x - 0.08, y - 0.09, r * 0.88, r * 0.62, "#d4f8d83d");
+    c.save();
+    c.lineCap = "round";
+    for (let i = 101; i < 9899; i += 5) {
+      if (wetness[i] < 0.91) continue;
+      const { x, y } = g.drift(i);
+      const phase = (i * 0.618 + t * 0.92) % 1;
+      const dx = (i % 100) + x * (phase - 0.5) * 3,
+        dy = Math.floor(i / 100) + y * (phase - 0.5) * 3;
+      if (wetness[Math.round(dy) * 100 + Math.round(dx)] < 0.8) continue;
+      c.strokeStyle = "rgba(213,249,241," + 0.54 * Math.sin(phase * Math.PI) ** 2 + ")";
+      c.lineWidth = 0.14;
+      c.beginPath();
+      c.moveTo(dx - x * 0.61, dy - y * 0.61);
+      c.lineTo(dx + x * 0.61, dy + y * 0.61);
+      c.stroke();
     }
-    for (let i = 0; i < 10000; i += 11) {
-      if (w[i] < 0.06) continue;
-      const pulse = Math.sin(i * 1.37 + t * 2.7);
-      if (pulse < 0.87) continue;
-      const x = i % 100,
-        y = Math.floor(i / 100),
-        r = (pulse - 0.87) * 10;
-      oval(c, x, y, r, 0.13, "#fffef2db");
-      if (i % 3 === 0) oval(c, x, y, 0.13, r * 0.9, "#fffef2db");
-    }
+    c.restore();
     g.stones.forEach(({ x, y }, n) => stone(c, x, y, n));
     if (g.leaf) {
       c.save();
