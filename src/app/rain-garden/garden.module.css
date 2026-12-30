@@ -58,3 +58,15 @@
   color: #cceda4;
   border-color: #a6c589;
 }
+@media (max-width: 500px) {
+  .scene div {
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  .scene button {
+    padding-inline: 6px;
+    font-size: 10px;
+  }
+}

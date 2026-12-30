@@ -1,7 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Garden, inside } from "../../lib/rain-garden";
-import { painter } from "./paint";
+import { createScene } from "./scene";
+function randomSeed() {
+  return Math.floor(Math.random() * 4294967296);
+}
+function start(seed: number) {
+  const g = new Garden(seed);
+  g.launch(g.spring.x, g.spring.y);
+  return g;
+}
 import styles from "./garden.module.css";
 
 function ambience() {
@@ -34,9 +42,11 @@ export function GardenScene() {
   useEffect(() => {
     if (!canvas.current) return;
     const el = canvas.current;
-    const draw = painter(el);
-    model.current = new Garden();
-    model.current.launch(25, 22);
+    const scene = createScene(el);
+    const input = new URLSearchParams(location.search).get("seed");
+    model.current = start(
+      input !== null && /^\d+$/.test(input) ? Number(input) >>> 0 : randomSeed(),
+    );
     let last = 0,
       id = 0;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -56,7 +66,8 @@ export function GardenScene() {
           0.12,
         );
       }
-      draw(g, still ? 0 : time / 1000);
+      scene.draw(g, still ? 0 : time / 1000);
+      if (el.dataset.seed !== String(g.seed)) el.dataset.seed = String(g.seed);
     }
     id = requestAnimationFrame(frame);
     let drag: { id: number; x: number; y: number; stone: number; started: boolean } | null = null;
@@ -108,6 +119,7 @@ export function GardenScene() {
     el.addEventListener("pointercancel", end);
     return () => {
       cancelAnimationFrame(id);
+      scene.dispose();
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", end);
@@ -138,7 +150,14 @@ export function GardenScene() {
         <button onClick={toggle} aria-pressed={sound}>
           Sound {sound ? "on" : "off"}
         </button>
-        <button onClick={() => model.current?.launch(25, 22)}>Float leaf</button>
+        <button
+          onClick={() => {
+            const g = model.current;
+            if (g) g.launch(g.spring.x, g.spring.y);
+          }}
+        >
+          Float leaf
+        </button>
         <button
           disabled={!edited}
           onClick={() => {
@@ -151,11 +170,19 @@ export function GardenScene() {
         <button
           disabled={!edited}
           onClick={() => {
-            model.current = new Garden();
+            model.current = start(model.current?.seed ?? randomSeed());
             setEdited(false);
           }}
         >
           Reset
+        </button>
+        <button
+          onClick={() => {
+            model.current = start(randomSeed());
+            setEdited(false);
+          }}
+        >
+          New map
         </button>
       </div>
     </main>

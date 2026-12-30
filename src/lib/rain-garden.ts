@@ -1,3 +1,4 @@
+import { generateMap } from "./rain-map.ts";
 type Point = { x: number; y: number };
 const field = () => new Float32Array(10000);
 const offsets = [-100, 1, 100, -1];
@@ -17,17 +18,31 @@ export class Garden {
   ];
   leaf: Point | null = null;
   history: { water: Float32Array; leaf: Point | null; bed: Float32Array; stones: Point[] }[] = [];
-  constructor() {
+  spring = { x: 25, y: 21 };
+  pond = { x: 67, y: 81 };
+  ground = field();
+  revision = 0;
+  constructor(readonly seed?: number) {
+    const map = seed === undefined ? null : generateMap(seed);
+    if (map) {
+      this.spring = map.spring;
+      this.pond = map.pond;
+      this.stones = map.stones;
+    }
+
     for (let i = 0; i < 10000; i++) {
       const x = i % 100,
         y = Math.floor(i / 100);
-      const spring = Math.hypot((x - 25) * 0.84, y - 21);
-      const pond = Math.hypot((x - 67) * 0.71, y - 81);
+      const spring = Math.hypot((x - this.spring.x) * 0.84, y - this.spring.y);
+      const pond = Math.hypot((x - this.pond.x) * 0.71, y - this.pond.y);
       const d = Math.min(spring - 6, pond - 8);
-      this.bed[i] = inside(x, y) ? floor(y) + Math.min(1.8, Math.max(0, d - 1.6) * 0.68) : 100;
+      this.ground[i] = floor(y) + 1.8 + (map?.hills[i] ?? 0);
+      this.bed[i] = inside(x, y)
+        ? Math.min(this.ground[i], floor(y) + Math.max(0, d - 1.6) * 0.68)
+        : 100;
       if (d < 1) this.water[i] = 0.32;
     }
-    let route = [
+    let route = map?.route ?? [
       [50, 6],
       [50, 10],
       [44, 14],
@@ -81,6 +96,7 @@ export class Garden {
   undo() {
     const last = this.history.pop();
     if (last) {
+      this.revision++;
       this.bed.set(last.bed);
       this.water.set(last.water);
       this.leaf = last.leaf;
@@ -89,12 +105,16 @@ export class Garden {
     }
   }
   dig(x: number, y: number) {
-    for (let b = Math.round(y) - 3; b <= y + 3; b++)
-      for (let a = Math.round(x) - 3; a <= x + 3; a++) {
+    this.revision++;
+    for (let b = Math.round(y) - 6; b <= y + 6; b++)
+      for (let a = Math.round(x) - 6; a <= x + 6; a++) {
         if (!inside(a, b)) continue;
         const i = b * 100 + a;
         const base = floor(b);
-        this.bed[i] = Math.min(this.bed[i], base + Math.max(0, Math.hypot(a - x, b - y) - 1.5));
+        this.bed[i] = Math.min(
+          this.bed[i],
+          base + (Math.max(0, Math.hypot(a - x, b - y) - 1.5) * (this.ground[i] - base)) / 1.8,
+        );
       }
   }
   move(index: number, x: number, y: number) {
@@ -134,8 +154,9 @@ export class Garden {
     delta.fill(0);
     vx.fill(0);
     vy.fill(0);
-    w[1050] += Math.max(0, 0.85 - w[1050]) * 0.25;
-    w[2125] += Math.max(0, 0.61 - w[2125]) * 0.4;
+    if (this.seed === undefined) w[1050] += Math.max(0, 0.85 - w[1050]) * 0.25;
+    const source = this.spring.y * 100 + this.spring.x;
+    w[source] += Math.max(0, (this.seed === undefined ? 0.61 : 1.04) - w[source]) * 0.4;
     for (let i = 100; i < 9900; i++) {
       if (!w[i]) continue;
       if (blocked[i]) {
@@ -156,7 +177,8 @@ export class Garden {
       }
     }
     for (let i = 0; i < 10000; i++) w[i] = Math.max(0, w[i] + delta[i] - 0.00008);
-    for (let i = 8962; i <= 8972; i++) w[i] = Math.min(0.24, w[i]);
+    const drain = 8900 + this.pond.x;
+    for (let i = drain - 5; i <= drain + 5; i++) w[i] = Math.min(0.24, w[i]);
     const p = this.leaf;
     if (p) {
       const i = Math.round(p.y) * 100 + Math.round(p.x);

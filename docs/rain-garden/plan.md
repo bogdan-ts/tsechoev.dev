@@ -44,3 +44,10 @@ Use three distinct silhouettes with soft contact shadows and an amber beech leaf
 ## Material consistency
 
 Use rounded, softly shaded forms instead of photographic cutouts. Ground each stone with short warm contact shadows. Give the leaf a subtle wake that fades at rest.
+
+## Seeded 3D garden
+
+- Use an orthographic Three.js scene with a deformable height mesh, solid rounded rocks and a folded leaf responding to current. Retain the Canvas fallback without WebGL2.
+- Generate smooth hills with three octaves of seeded value noise on a downhill grade. Carve a winding starter stream to a pond, leave an open drawing area and place rocks clear of the stream. Terrain heights drive both rendering and water transfer.
+- New map chooses a fresh seed. Reset reconstructs the current seed. A numeric seed query reproduces a scene for debugging.
+- Verify reproducibility, variation, connected water, dry land, stable simulation, real WebGL rendering, drawing and reset.

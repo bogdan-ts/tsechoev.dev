@@ -110,10 +110,10 @@ const srgb = Uint8ClampedArray.from(
 function channel(v: number) {
   return srgb[Math.min(1024, Math.max(0, Math.round(v * 1024)))];
 }
-export function painter(canvas: HTMLCanvasElement) {
+export function painter(canvas: HTMLCanvasElement, includeObjects = true) {
   const c = brush(canvas),
     layer = document.createElement("canvas");
-  const drawObjects = objects(canvas, c);
+  const drawObjects = includeObjects ? objects(canvas, c) : null;
   const scale = 5,
     size = scale * 100;
   layer.width = layer.height = size;
@@ -136,7 +136,7 @@ export function painter(canvas: HTMLCanvasElement) {
     data.fill(0);
     const w = g.water;
     for (let i = 0; i < 10000; i++)
-      raw[i] = Math.max(0, 1.8 + floor(Math.floor(i / 100)) - g.bed[i]) / 1.8;
+      raw[i] = Math.max(0, g.ground[i] - g.bed[i]) / (g.ground[i] - floor(Math.floor(i / 100)));
     // A soft coverage field keeps the shore continuous without diffusing the simulation.
     for (let i = 0; i < 10000; i++) mask[i] = Math.min(1, w[i] * 45);
     shoreField(mask, wetness, scratch);
@@ -230,7 +230,7 @@ export function painter(canvas: HTMLCanvasElement) {
       c.stroke();
     }
     c.restore();
-    drawObjects(g, t);
+    drawObjects?.(g, t);
     for (let i = 0; i < 145; i++) {
       const f = t * 1.17 + i * 0.381,
         cycle = Math.floor(f),
