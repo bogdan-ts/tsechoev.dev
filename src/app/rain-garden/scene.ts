@@ -1,3 +1,5 @@
+import { groundCover, plot } from "../../lib/rain-land";
+import { meadow } from "./plants";
 import * as T from "three";
 import { type Garden, floor, inside } from "../../lib/rain-garden";
 import { turnLeaf } from "../../lib/rain-leaf";
@@ -86,18 +88,18 @@ function leafModel() {
 }
 
 export function createScene(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext("webgl2", { antialias: true, alpha: false });
+  const context = canvas.getContext("webgl2", { antialias: false, alpha: false });
   if (!context) {
     const draw = painter(canvas);
     canvas.dataset.renderer = "canvas";
     return { draw, dispose: () => undefined };
   }
-  const renderer = new T.WebGLRenderer({ canvas, context, antialias: true });
+  const renderer = new T.WebGLRenderer({ canvas, context, antialias: false });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene();
-  const camera = new T.OrthographicCamera(0, 100, 0, -100, 1, 200);
+  const camera = new T.OrthographicCamera(plot(0), plot(1), -plot(0), -plot(1), 1, 200);
   camera.position.z = 100;
   const light = new T.DirectionalLight(0xfff0d7, 2.1);
   light.position.set(13, 0, 66);
@@ -119,8 +121,8 @@ export function createScene(canvas: HTMLCanvasElement) {
   const sky = new T.HemisphereLight(0xfff8ec, 0xb6c1dc, 1.55);
   sky.position.set(0, 0, 1);
   scene.add(light, light.target, sky);
-  const soil = new Image();
-  soil.src = "/rain-garden/soil.webp";
+  const plants = meadow();
+  scene.add(plants.mesh);
   const grid = new T.PlaneGeometry(100, 100, 100, 100);
   grid.translate(50, -50, 0);
   const layer = document.createElement("canvas");
@@ -132,7 +134,19 @@ export function createScene(canvas: HTMLCanvasElement) {
   texture.minFilter = T.LinearFilter;
   const tint = new T.BufferAttribute(new Float32Array(grid.attributes.position.count * 3), 3);
   grid.setAttribute("color", tint);
-  const land = new T.Mesh(grid, new T.MeshLambertMaterial({ map: texture, vertexColors: true }));
+  // Blend only the live river and rain over lit vertex colors, never a background image.
+  const material = new T.MeshLambertMaterial({ map: texture, vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", "").replace(
+      "#include <color_fragment>",
+      `
+      #include <color_fragment>
+      vec4 river = texture2D(map, vMapUv);
+      diffuseColor.rgb = mix(diffuseColor.rgb,river.rgb,river.a);
+    `,
+    );
+  };
+  const land = new T.Mesh(grid, material);
   land.receiveShadow = true;
   scene.add(land);
   const base = layer.getContext("2d");
@@ -163,8 +177,8 @@ export function createScene(canvas: HTMLCanvasElement) {
     const dt = t - last;
     late = dt > 0.085 ? late + 1 : 0;
     early = dt > 0 && dt < 0.05 ? early + 1 : 0;
-    if (late >= 4) {
-      resolution = Math.max(0.82, resolution - 0.09);
+    if (late >= 2) {
+      resolution = Math.max(0.85, resolution - 0.15);
       late = 0;
     }
     if (early >= 90) {
@@ -175,7 +189,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
     if (!width || !height) return;
-    const ratio = Math.min(2, window.devicePixelRatio, 1024 / Math.max(width, height));
+    const ratio = Math.min(1.6, window.devicePixelRatio, 900 / Math.max(width, height));
     if (
       canvas.width !== Math.round(width * ratio * resolution) ||
       canvas.height !== Math.round(height * ratio * resolution)
@@ -195,14 +209,28 @@ export function createScene(canvas: HTMLCanvasElement) {
         heights[i] = (inside(x, y) ? g.bed[i] : g.ground[i]) * 1.15;
       }
       shoreField(heights, filtered);
+      const cover = groundCover(g);
+      const turf = shoreField(cover);
+      plants.update(g, filtered, cover);
+      const sand = new T.Color(0xf3c37c),
+        grass = new T.Color(0x84b638),
+        wet = new T.Color(0xc68a50),
+        color = new T.Color();
       const pos = grid.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const x = Math.min(96, Math.max(3, i % 101)),
           y = Math.min(96, Math.max(3, Math.floor(i / 101)));
         const h = filtered[y * 100 + x];
         pos.setZ(i, h);
-        const grass = T.MathUtils.smoothstep(h / 1.15 - floor(y), 4.45, 5.98);
-        tint.setXYZ(i, 1 - grass * 0.66, 1 + grass * 0.16, 1 - grass * 0.7);
+        const index = y * 100 + x;
+        const rise = h / 1.15 - floor(y);
+        const grain = 0.96 + 0.07 * Math.sin(x * 63.1 + y * 37.9);
+        color
+          .copy(wet)
+          .lerp(sand, T.MathUtils.smoothstep(rise, 0.8, 3.8))
+          .lerp(grass, turf[index])
+          .multiplyScalar(grain);
+        tint.setXYZ(i, color.r, color.g, color.b);
       }
       tint.needsUpdate = true;
       pos.needsUpdate = true;
@@ -210,7 +238,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       grid.computeBoundingSphere();
     }
     drawWater(g, t);
-    if (base && soil.naturalWidth) {
+    if (base) {
       base.save();
       if (g.leaf) {
         const { x, y } = g.leaf;
@@ -228,8 +256,7 @@ export function createScene(canvas: HTMLCanvasElement) {
         }
         base.restore();
       }
-      base.globalCompositeOperation = "destination-over";
-      base.drawImage(soil, 0, 0, 100, 100);
+
       base.restore();
     }
     texture.needsUpdate = true;
@@ -267,6 +294,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       }
     });
 
+    plants.mesh.dispose();
     texture.dispose();
     light.shadow.dispose();
     renderer.dispose();

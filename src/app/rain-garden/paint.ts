@@ -1,3 +1,4 @@
+import { groundCover, plot } from "../../lib/rain-land";
 import { turnLeaf } from "../../lib/rain-leaf";
 import { shoreField, surface } from "../../lib/rain-shore";
 import { type Garden, floor } from "../../lib/rain-garden";
@@ -130,9 +131,38 @@ export function painter(canvas: HTMLCanvasElement, includeObjects = true) {
     scratch = new Float32Array(10000),
     mask = new Float32Array(10000),
     wetness = new Float32Array(10000);
-  c.setTransform(9, 0, 0, 9, 0, 0);
+  const zoom = includeObjects ? canvas.width / (plot(1) - plot(0)) : 9;
+  const origin = includeObjects ? -plot(0) * zoom : 0;
+  c.setTransform(zoom, 0, 0, zoom, origin, origin);
+  const ground = includeObjects ? document.createElement("canvas") : null;
+  if (ground) ground.width = ground.height = 100;
+  let previous: Garden | undefined,
+    revision = -1;
   return (g: Garden, t: number) => {
     c.clearRect(0, 0, 100, 100);
+    if (ground) {
+      if (previous !== g || revision !== g.revision) {
+        const cover = shoreField(groundCover(g)),
+          ctx = brush(ground);
+        for (let i = 0; i < 10000; i++) {
+          const v = cover[i],
+            y = Math.floor(i / 100);
+          const light = Math.min(1, Math.max(0, (g.bed[i] - floor(y)) / 4));
+          ctx.fillStyle =
+            "rgb(" +
+            (192 + 51 * light - 111 * v) +
+            "," +
+            (138 + 57 * light - 13 * v) +
+            "," +
+            (80 + 44 * light - 68 * v) +
+            ")";
+          ctx.fillRect(i % 100, y, 1, 1);
+        }
+        previous = g;
+        revision = g.revision;
+      }
+      c.drawImage(ground, -0.5, -0.5, 100, 100);
+    }
     data.fill(0);
     const w = g.water;
     for (let i = 0; i < 10000; i++)

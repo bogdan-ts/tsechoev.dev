@@ -6,7 +6,7 @@ function hash(seed: number) {
 function ease(v: number) {
   return v * v * (3 - 2 * v);
 }
-function noise(seed: number, x: number, y: number) {
+export function noise(seed: number, x: number, y: number) {
   const i = Math.floor(x),
     j = Math.floor(y),
     u = ease(x - i),

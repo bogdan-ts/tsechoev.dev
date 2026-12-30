@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Garden, inside } from "../../lib/rain-garden";
+import { plot } from "../../lib/rain-land";
 import { createScene } from "./scene";
 function randomSeed() {
   return Math.floor(Math.random() * 4294967296);
@@ -50,9 +51,14 @@ export function GardenScene() {
     let last = 0,
       id = 0;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Leave room for pointer and layout work when rendering is slower than the display.
+    let priorTick = 0,
+      frameCost = 16;
     function frame(time: number) {
       id = requestAnimationFrame(frame);
-      if (time - last < 32) return;
+      if (priorTick) frameCost = 0.75 * frameCost + 0.25 * Math.min(300, time - priorTick);
+      priorTick = time;
+      if (time - last < Math.max(32, Math.min(240, frameCost * 2.7))) return;
       const steps = Math.min(9, Math.max(1, Math.round((time - last) * 0.09)));
       last = time;
       const g = model.current;
@@ -74,8 +80,8 @@ export function GardenScene() {
     function point(e: PointerEvent) {
       const r = el.getBoundingClientRect();
       return {
-        x: ((e.clientX - r.left) * 100) / r.width,
-        y: ((e.clientY - r.top) * 100) / r.height,
+        x: plot((e.clientX - r.left) / r.width),
+        y: plot((e.clientY - r.top) / r.height),
       };
     }
     function down(e: PointerEvent) {

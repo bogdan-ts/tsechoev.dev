@@ -24,7 +24,7 @@
   max-width: min(100%, 112vh);
   max-height: min(100%, 143vw);
   aspect-ratio: 1;
-  background: #f6c477 url("/rain-garden/soil.webp") center/100% 100%;
+  background: #d7ac6e;
   border-radius: 21px;
   touch-action: none;
   cursor: crosshair;

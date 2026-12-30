@@ -126,6 +126,7 @@ export class Garden {
       this.stones.some((p, i) => i !== index && Math.hypot(p.x - x, p.y - y) < 10)
     )
       return;
+    this.revision++;
     this.stones[index] = { x, y };
     this.rebuild();
   }

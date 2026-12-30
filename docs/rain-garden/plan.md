@@ -51,3 +51,7 @@ Use rounded, softly shaded forms instead of photographic cutouts. Ground each st
 - Generate smooth hills with three octaves of seeded value noise on a downhill grade. Carve a winding starter stream to a pond, leave an open drawing area and place rocks clear of the stream. Terrain heights drive both rendering and water transfer.
 - New map chooses a fresh seed. Reset reconstructs the current seed. A numeric seed query reproduces a scene for debugging.
 - Verify reproducibility, variation, connected water, dry land, stable simulation, real WebGL rendering, drawing and reset.
+
+## Continuous playable landscape
+
+No background plate, painted border or fixed edge decoration. Frame the playable portion of the simulation, including its outermost editable cells. Use per-vertex terrain shading and position vegetation from local height and slope. Clear it where the surface is cut, restore on undo and regenerate with the map. Render the live water separately from the solid land.
