@@ -27,7 +27,7 @@ export class Garden {
       this.bed[i] = inside(x, y) ? floor(y) + Math.min(1.8, Math.max(0, d - 1.6) * 0.68) : 100;
       if (d < 1) this.water[i] = 0.32;
     }
-    const route = [
+    let route = [
       [50, 6],
       [50, 10],
       [44, 14],
@@ -43,10 +43,26 @@ export class Garden {
       [47, 81],
       [68, 82],
     ];
+    // Round the seed stream only; keep player gestures exact.
+    for (let pass = 0; pass < 3; pass++) {
+      const next = [route[0]];
+      for (let i = 1; i < route.length; i++) {
+        const [x, y] = route[i - 1],
+          [u, v] = route[i];
+        next.push(
+          [0.75 * x + 0.25 * u, 0.75 * y + 0.25 * v],
+          [0.25 * x + 0.75 * u, 0.25 * y + 0.75 * v],
+        );
+      }
+      next.push(route[route.length - 1]);
+      route = next;
+    }
     for (let i = 1; i < route.length; i++) {
       const [x, y] = route[i - 1],
         [u, v] = route[i];
-      for (let n = 0; n <= 40; n++) this.dig(x + ((u - x) * n) / 40, y + ((v - y) * n) / 40);
+      const count = Math.ceil(Math.hypot(u - x, v - y) * 3);
+      for (let n = 0; n < count; n++)
+        this.dig(x + ((u - x) * n) / count, y + ((v - y) * n) / count);
     }
     for (let i = 0; i < 10000; i++)
       if (this.bed[i] - floor(Math.floor(i / 100)) < 0.2) this.water[i] = 0.38;

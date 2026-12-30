@@ -1,3 +1,4 @@
+import { shoreField, surface } from "../../lib/rain-shore";
 import { type Garden, floor } from "../../lib/rain-garden";
 type Brush = CanvasRenderingContext2D;
 function brush(el: HTMLCanvasElement) {
@@ -123,7 +124,14 @@ export function painter(canvas: HTMLCanvasElement) {
   const l = brush(layer),
     pixels = l.createImageData(size, size),
     data = pixels.data;
+  // Low-frequency variation breaks up level shorelines without moving the simulation.
+  const contour = Float32Array.from(
+    { length: 10000 },
+    (_, i) => 0.65 * (noise((i % 100) * 0.105, Math.floor(i / 100) * 0.105) - 0.5),
+  );
   const cut = new Float32Array(10000),
+    raw = new Float32Array(10000),
+    scratch = new Float32Array(10000),
     mask = new Float32Array(10000),
     wetness = new Float32Array(10000);
   c.setTransform(9, 0, 0, 9, 0, 0);
@@ -132,26 +140,27 @@ export function painter(canvas: HTMLCanvasElement) {
     data.fill(0);
     const w = g.water;
     for (let i = 0; i < 10000; i++)
-      cut[i] = Math.max(0, 1.8 + floor(Math.floor(i / 100)) - g.bed[i]);
+      raw[i] = Math.max(0, 1.8 + floor(Math.floor(i / 100)) - g.bed[i]) / 1.8;
     // A soft coverage field keeps the shore continuous without diffusing the simulation.
     for (let i = 0; i < 10000; i++) mask[i] = Math.min(1, w[i] * 45);
-    for (let i = 101; i < 9899; i++)
-      wetness[i] =
-        (mask[i] * 4 +
-          2 * (mask[i - 1] + mask[i + 1] + mask[i - 100] + mask[i + 100]) +
-          mask[i - 101] +
-          mask[i - 99] +
-          mask[i + 99] +
-          mask[i + 101]) /
-        16;
-    for (let i = 101; i < 9899; i++) {
+    shoreField(mask, wetness, scratch);
+    shoreField(raw, cut, scratch);
+    for (let i = 0; i < 10000; i++) {
+      const v = wetness[i];
+      wetness[i] += contour[i] * v * (1 - v) * 3;
+    }
+    for (let i = 202; i < 9797; i++) {
       const x = i % 100,
         y = Math.floor(i / 100);
       const a = cut[i],
         b = cut[i + 1],
         d = cut[i + 100],
         e = cut[i + 101];
-      if (!(a + b + d + e + w[i] + w[i + 1] + w[i + 100] + w[i + 101])) continue;
+      if (
+        a + b + d + e < 0.025 &&
+        wetness[i] + wetness[i + 1] + wetness[i + 100] + wetness[i + 101] < 0.02
+      )
+        continue;
       for (let j = 0; j < scale; j++)
         for (let h = 0; h < scale; h++) {
           const k = 4 * ((scale * y + j) * size + scale * x + h);
@@ -159,28 +168,27 @@ export function painter(canvas: HTMLCanvasElement) {
             v = j / scale;
           const depth =
             (w[i] * (1 - u) + w[i + 1] * u) * (1 - v) + (w[i + 100] * (1 - u) + w[i + 101] * u) * v;
-          const height = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v;
-          const dx = (b - a) * (1 - v) + (e - d) * v,
-            dy = (d - a) * (1 - u) + (e - b) * u;
-          const slope = dx * 0.6 + dy;
-          const coverage =
-            (wetness[i] * (1 - u) + wetness[i + 1] * u) * (1 - v) +
-            (wetness[i + 100] * (1 - u) + wetness[i + 101] * u) * v;
-          if (coverage < 0.46) {
-            const crest = Math.max(0, -slope);
-            const inset = Math.max(0, slope);
-            data[k] = 171 + crest * 95 - inset * 63;
-            data[k + 1] = 92 + crest * 100 - inset * 46;
-            data[k + 2] = 36 + crest * 63 - inset * 12;
-            data[k + 3] = Math.min(243, height * 130 + Math.abs(slope) * 98);
-            continue;
+          const coverage = Math.max(0, Math.min(1, surface(wetness, i, u, v)));
+          const alpha = smooth(Math.max(0, Math.min(1, (coverage - 0.395) / 0.082)));
+          if (alpha < 1) {
+            const height = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + e * u) * v;
+            const dx = (b - a) * (1 - v) + (e - d) * v,
+              dy = (d - a) * (1 - u) + (e - b) * u;
+            const bevel = Math.exp(-((coverage - 0.28) ** 2) * 31);
+            const shade = Math.min(1, Math.max(0, 0.5 + dx * 0.84 + dy * 1.35));
+            const lip = Math.max(0, 1 - Math.abs(coverage - 0.14) * 8) * (1 - shade);
+            data[k] = 219 - 55 * shade + lip * 72;
+            data[k + 1] = 146 - 53 * shade + lip * 99;
+            data[k + 2] = 72 - 32 * shade + lip * 89;
+            data[k + 3] = Math.min(225, height * 95 + bevel * 120 + lip * 44);
+            if (!alpha) continue;
           }
           const X = (x + u) * 0.45,
             Y = (y + v) * 0.42 - t * 0.26;
           const qx = X + 0.9 * (noise(X * 0.7 + t * 0.04, Y * 0.7) - 0.5);
           const qy = Y + 0.9 * (noise(X * 0.7 + 8.7, Y * 0.7 + 2.1) - 0.5);
           const grain = noise(qx * 1.6, qy * 1.6) * 0.6 + noise(qx * 3.8, qy * 3.8) * 0.4;
-          const edge = Math.max((1 - coverage) / 0.54, 1 - Math.min(1, depth * 3.2));
+          const edge = Math.max((1 - coverage) / 0.61, 1 - Math.min(1, depth * 3.2));
           const mix = 0.18 + 0.63 * edge * edge + 0.19 * grain;
           const net = Math.abs(
             Math.sin(qx * 4.3 + Math.sin(qy * 3.1)) + Math.sin(qy * 4.5 + Math.sin(qx * 2.7)),
@@ -190,21 +198,25 @@ export function painter(canvas: HTMLCanvasElement) {
           const glint =
             Math.max(0, Math.sin(qx * 2.8 + qy * 2.1 + t * 0.18) * 0.5 + 0.5) ** 26 *
             Math.max(0, grain - 0.55);
-          const shore = Math.max(0, 1 - (coverage - 0.46) * 9) * (0.17 + 0.37 * grain);
+          const shore = Math.exp(-((coverage - 0.49) ** 2) * 145) * (0.11 + 0.27 * grain);
           const light = glint + shore;
-          data[k] = channel(0.025 + 0.095 * mix + 0.11 * sun + 0.72 * light);
-          data[k + 1] = channel(0.19 + 0.24 * mix + 0.23 * sun + 0.68 * light);
-          data[k + 2] = channel(0.3 + 0.13 * mix + 0.23 * sun + 0.55 * light);
-          data[k + 3] = 255;
+          const sand = ((1 - alpha) * data[k + 3]) / 255;
+          const opacity = alpha + sand;
+          const blend = alpha / opacity;
+          data[k] =
+            (1 - blend) * data[k] +
+            blend * channel(0.025 + 0.095 * mix + 0.11 * sun + 0.72 * light);
+          data[k + 1] =
+            (1 - blend) * data[k + 1] +
+            blend * channel(0.19 + 0.24 * mix + 0.23 * sun + 0.68 * light);
+          data[k + 2] =
+            (1 - blend) * data[k + 2] +
+            blend * channel(0.3 + 0.13 * mix + 0.23 * sun + 0.55 * light);
+          data[k + 3] = opacity * 255;
         }
     }
     l.putImageData(pixels, 0, 0);
-    c.save();
-    c.shadowColor = "#9b4f16a8";
-    c.shadowBlur = 8;
-    c.shadowOffsetY = 6;
-    c.drawImage(layer, -0.1, -0.1, 100, 100);
-    c.restore();
+    c.drawImage(layer, -0.5 / scale, -0.5 / scale, 100, 100);
     c.save();
     c.lineCap = "round";
     for (let i = 101; i < 9899; i += 5) {
